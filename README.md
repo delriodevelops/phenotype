@@ -1,6 +1,6 @@
 # PHENOTYPE
 
-A static site, in Spanish, that estimates facial attractiveness on the lookism PSL scale (Sub-5 … True Adam / True Eve)
+A static site, in Spanish (`/`) and English (`/en/`), that estimates facial attractiveness on the lookism PSL scale (Sub-5 … True Adam / True Eve)
 from one photo. Everything runs in the visitor's browser: no server, no paid API, and the photo is never uploaded.
 
 > **What this is not.** PHENOTYPE is an experiment and a piece of entertainment, not science. The number is a

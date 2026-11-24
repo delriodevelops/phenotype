@@ -145,7 +145,16 @@ export function createStage(canvas, view) {
   }
   function stopTour() { if (tour) clearTimeout(tour.timer); tour = null; }
 
-  function size(w, h) { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } canvas.dataset.fmt = w > h ? 'x' : 'story'; }
+  // k: canvas pixels per unit of a scene (1: the file that gets shared). Raised while the window fills a large screen,
+  // so the list is drawn at the screen's own grain; everything still draws in the scene's W × H (setTransform carries k).
+  let k = 1;
+  const plain = ctx.setTransform.bind(ctx);
+  ctx.setTransform = (a, b, c, d, e, f) => plain(a * k, b * k, c * k, d * k, e * k, f * k);
+  function size(w, h) {
+    const cw = Math.round(w * k), ch = Math.round(h * k);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); canvas.dataset.fmt = w > h ? 'x' : 'story';
+  }
 
   // ---------- a result that can be looked into: a face of the tier list, opened over the list ----------
   // look: { i, p, to, next }: face i, how open it is (0–1) and where it is heading; next: the face to open once closed
@@ -162,7 +171,7 @@ export function createStage(canvas, view) {
   function openLook(i) { look = { i, p: 0, to: 1, last: performance.now(), next: null }; onLook?.(scene.rowAt(i)); if (!lookRaf) lookRaf = requestAnimationFrame(lookStep); }
   function closeLook(next = null) { if (!look) return; look.to = 0; look.next = next; look.last = performance.now(); if (next == null) onLook?.(null); if (!lookRaf) lookRaf = requestAnimationFrame(lookStep); }
   function dropLook() { look = null; cancelAnimationFrame(lookRaf); lookRaf = 0; }
-  const under = (e) => { const r = canvas.getBoundingClientRect(); return scene.pick(((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height, look ? look.i : -1); };
+  const under = (e) => { const r = canvas.getBoundingClientRect(); return scene.pick(((e.clientX - r.left) / r.width) * scene.W, ((e.clientY - r.top) / r.height) * scene.H, look ? look.i : -1); };
   canvas.addEventListener('click', (e) => {
     if (!scene || !scene.pick || playing) return;
     const i = under(e);
@@ -216,9 +225,18 @@ export function createStage(canvas, view) {
     // open face i of the list (or close with -1), as a click on it does
     look(i) { if (!scene || !scene.detail || playing) return; if (look) closeLook(i >= 0 && i !== look.i ? i : null); else if (i >= 0) openLook(i); },
     get scene() { return scene; },
+    // how finely the scene on the stage is drawn (1–3 canvas pixels per unit); what is on it is drawn again at once
+    set density(v) {
+      v = clamp(v, 1, 3);
+      if (v === k || !scene) return;
+      k = v; if (field) field.density = k;
+      size(scene.W, scene.H);
+      if (!playing) { if (look) scene.detail(ctx, look.i, look.p); else scene.frame(ctx, 1); }
+    },
     // back to a live stage with what was on it (after a result: the faces that were measured, as photographs)
     resume() {
-      playId++; playing = false; dropLook(); onLook = null; scene = null; live = true; scanning = 0; wipe = null; old = null; morph = null; next = null; size(W, H);
+      playId++; playing = false; dropLook(); onLook = null; scene = null; live = true; scanning = 0; wipe = null; old = null; morph = null; next = null;
+      k = 1; if (field) field.density = 1; size(W, H);
       if (cur) { const f = build(cur.items); if (f) field.put(cur.slot, f); cur.as = cur.items.length ? 'photos' : 'points'; }
       kick();
     },

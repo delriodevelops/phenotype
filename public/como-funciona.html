@@ -4,6 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
+/* Language: Spanish at /, English at /en/. The switch in the header (or ?lang=es|en) is a choice, and it is
+   remembered. Without one, a browser that is not set to Spanish is sent to the English page, before anything
+   paints. Crawlers and link previews stay on the page they asked for. */
+(function () {
+  var here = document.documentElement.lang, want = null, q = null;
+  try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+  if (q !== 'es' && q !== 'en') q = null;
+  try { if (q) localStorage.setItem('lang', q); want = localStorage.getItem('lang'); } catch (e) {}
+  want = q || want;
+  if (want !== 'es' && want !== 'en') {
+    if (/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless/i.test(navigator.userAgent)) return;
+    want = /^es\b/i.test(navigator.language || 'es') ? 'es' : 'en';
+  }
+  if (want !== here) location.replace('en/como-funciona.html' + location.search + location.hash);
+})();
+</script>
+<script>
 /* Motion policy: always animated. The visitor's own choice (the reduce-motion button, or ?motion=reduced|full)
    decides; the operating system's reduced-motion setting does not. Every matchMedia query about
    prefers-reduced-motion (gsap.matchMedia and Lenis included) gets that choice, and <html data-motion> carries it
@@ -78,6 +95,7 @@
     <a class="hud__brand" href="./"><strong>PHENOTYPE</strong><span>ESCÁNER FACIAL · PSL 1–8</span></a>
     <nav class="hud__nav" aria-label="Principal">
       <a class="btn btn--sm btn--go" href="./#analizar">Medir mi cara</a>
+      <a class="btn btn--sm btn--quiet hud__lang" href="en/como-funciona.html?lang=en" hreflang="en" lang="en" title="Read in English">EN</a>
       <button type="button" class="btn btn--sm btn--quiet" data-motion-toggle data-label-full="Calma" data-label-reduced="Animar" title="Activar o quitar las animaciones"><span data-motion-label>Calma</span></button>
     </nav>
   </header>
@@ -205,7 +223,7 @@
       <div class="faq">
         <details><summary>¿Qué foto tengo que subir?</summary><p>Frontal, a la altura de los ojos, luz difusa, expresión neutra, sin gafas ni gorra. Un selfie con el brazo estirado deforma la nariz y estrecha la cara: si puedes, que te la hagan a 1,5 m con zoom 2×.</p></details>
         <details><summary>¿Por qué mi nota cambia entre dos fotos?</summary><p>Porque la luz, el ángulo y la distancia cambian lo que ve el modelo, igual que cambian lo que ve una persona. Mide varias fotos buenas y quédate con la mediana. Si sale «medida dudosa», repite con otra foto.</p></details>
-        <details><summary>¿Cómo comparo con un amigo o hago un ranking?</summary><p>Modo Versus para dos caras (dos fotos o una foto con las dos) y modo Lote para tres o más. Las fotos que subas se van sumando, y puedes cambiar de modo sin perderlas.</p></details>
+        <details><summary>¿Cómo comparo con un amigo o hago un ranking?</summary><p>Modo Versus para dos caras (dos fotos o una foto con las dos) y modo Tier list para tres o más. Las fotos que subas se van sumando, y puedes cambiar de modo sin perderlas.</p></details>
         <details><summary>¿Cómo lo comparto en stories o en X?</summary><p>En el resultado elige Story 9:16 o X 16:9 y pulsa Compartir. En el móvil se abre el menú de compartir; en el ordenador se descarga la imagen. La tarjeta deja libre la zona que tapan los botones de Instagram.</p></details>
         <details><summary>¿Las fotos de la evolución son reales?</summary><p>Una de las siete es una foto real del autor, con su consentimiento. Las otras seis son simulaciones con IA de la misma persona. El motor midió cada una por separado, como mide cualquier foto.</p></details>
         <details><summary>¿Por qué Chad y True Adam tienen el mismo PSL?</summary><p>Porque 7.5 es el techo del motor: por encima ya no distingue. El True Adam es un ideal teórico, no un tier alcanzable.</p></details>

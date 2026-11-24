@@ -6,9 +6,10 @@
 // Modes: visible · blurred · pixelated · hidden. Remembered locally.
 import { bustOf, analyse } from './sample.js';
 import { matteOf } from './matte.js';
+import { L } from './i18n.js';
 
 const KEY = 'phenotype:censor';
-export const MODES = [['none', 'Visible'], ['blur', 'Difuminada'], ['pixel', 'Pixelada'], ['hide', 'Oculta']];
+export const MODES = [['none', 'Visible'], ['blur', L('Difuminada', 'Blurred')], ['pixel', L('Pixelada', 'Pixelated')], ['hide', L('Oculta', 'Hidden')]];
 export function currentCensor() { try { return localStorage.getItem(KEY) || 'none'; } catch { return 'none'; } }
 export function saveCensor(m) { try { localStorage.setItem(KEY, m); } catch {} }
 

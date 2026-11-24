@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+@@LANG@@
 @@MOTION@@
   <title>PHENOTYPE — ¿Cuánto puntúa tu cara?</title>
   <meta name="description" content="Sube una foto: tu cara se convierte en puntos, el motor la mide y te da tu tier en la escala PSL (Sub-5 → True Adam). Tarjeta y vídeo para compartir, versus y tier list. Todo se calcula en tu navegador: la foto no sale de tu dispositivo.">
@@ -15,14 +16,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@500;700;900&display=swap">
-  <link rel="stylesheet" href="css/ui.css">
-  <script type="module" src="js/app/app.js"></script>
+  <link rel="stylesheet" href="@@ROOT@@css/ui.css">
+  <script type="module" src="@@ROOT@@js/app/app.js"></script>
 </head>
 <body>
   <header class="hud">
     <a class="hud__brand" href="./"><strong>PHENOTYPE</strong><span>ESCÁNER FACIAL · PSL 1–8</span></a>
     <nav class="hud__nav" aria-label="Principal">
       <a class="btn btn--sm btn--quiet" href="como-funciona.html">Cómo funciona</a>
+      <a class="btn btn--sm btn--quiet hud__lang" href="@@ALT@@" hreflang="en" lang="en" title="Read in English">EN</a>
       <button type="button" class="btn btn--sm btn--quiet" data-motion-toggle data-label-full="Calma" data-label-reduced="Animar" title="Activar o quitar las animaciones"><span data-motion-label>Calma</span></button>
     </nav>
   </header>

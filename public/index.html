@@ -4,6 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
+/* Language: Spanish at /, English at /en/. The switch in the header (or ?lang=es|en) is a choice, and it is
+   remembered. Without one, a browser that is not set to Spanish is sent to the English page, before anything
+   paints. Crawlers and link previews stay on the page they asked for. */
+(function () {
+  var here = document.documentElement.lang, want = null, q = null;
+  try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+  if (q !== 'es' && q !== 'en') q = null;
+  try { if (q) localStorage.setItem('lang', q); want = localStorage.getItem('lang'); } catch (e) {}
+  want = q || want;
+  if (want !== 'es' && want !== 'en') {
+    if (/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless/i.test(navigator.userAgent)) return;
+    want = /^es\b/i.test(navigator.language || 'es') ? 'es' : 'en';
+  }
+  if (want !== here) location.replace('en/' + location.search + location.hash);
+})();
+</script>
+<script>
 /* Motion policy: always animated. The visitor's own choice (the reduce-motion button, or ?motion=reduced|full)
    decides; the operating system's reduced-motion setting does not. Every matchMedia query about
    prefers-reduced-motion (gsap.matchMedia and Lenis included) gets that choice, and <html data-motion> carries it
@@ -79,6 +96,7 @@
     <a class="hud__brand" href="./"><strong>PHENOTYPE</strong><span>ESCÁNER FACIAL · PSL 1–8</span></a>
     <nav class="hud__nav" aria-label="Principal">
       <a class="btn btn--sm btn--quiet" href="como-funciona.html">Cómo funciona</a>
+      <a class="btn btn--sm btn--quiet hud__lang" href="en/?lang=en" hreflang="en" lang="en" title="Read in English">EN</a>
       <button type="button" class="btn btn--sm btn--quiet" data-motion-toggle data-label-full="Calma" data-label-reduced="Animar" title="Activar o quitar las animaciones"><span data-motion-label>Calma</span></button>
     </nav>
   </header>

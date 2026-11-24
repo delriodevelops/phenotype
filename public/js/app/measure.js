@@ -1,6 +1,7 @@
 // One face → its full measure. Shared by the single card, the versus view and the ranking.
 import { probeFeatures, predictHuman, pslFromHuman, predictPsl, predictPslFemale, detectSex, phraseLogits } from './probe.js';
 import { tierFor } from './score.js';
+import { L } from './i18n.js';
 
 // Hard refusals: the photo cannot be measured fairly. Soft notes: measured, with a caveat.
 // The limits follow what the probes were trained on (tools/calibration/data/features*.jsonl): MEBeauty faces go down to
@@ -10,16 +11,16 @@ import { tierFor } from './score.js';
 export const MIN_FACE_PX = 90, MAX_MOUTH_OPEN = 0.16;
 export function checkFace(f) {
   const m = f.metrics;
-  if (m.face_px < MIN_FACE_PX) return { refuse: 'La cara sale muy pequeña o la foto tiene poca resolución.' };
-  if (Math.abs(m.yaw_deg) >= 40) return { refuse: `Cabeza girada ${Math.round(Math.abs(m.yaw_deg))}° (máximo 40°).` };
-  if (f.pitch < 0.22) return { refuse: 'Barbilla muy levantada.' };
-  if (f.pitch > 0.62) return { refuse: 'Barbilla muy bajada.' };
-  if (f.mouthOpen > MAX_MOUTH_OPEN) return { refuse: 'Boca muy abierta.' };
+  if (m.face_px < MIN_FACE_PX) return { refuse: L('La cara sale muy pequeña o la foto tiene poca resolución.', 'The face is too small or the photo is low resolution.') };
+  if (Math.abs(m.yaw_deg) >= 40) return { refuse: L(`Cabeza girada ${Math.round(Math.abs(m.yaw_deg))}° (máximo 40°).`, `Head turned ${Math.round(Math.abs(m.yaw_deg))}° (40° at most).`) };
+  if (f.pitch < 0.22) return { refuse: L('Barbilla muy levantada.', 'Chin too high.') };
+  if (f.pitch > 0.62) return { refuse: L('Barbilla muy bajada.', 'Chin too low.') };
+  if (f.mouthOpen > MAX_MOUTH_OPEN) return { refuse: L('Boca muy abierta.', 'Mouth wide open.') };
   const notes = [];
-  if (m.face_px < 130) notes.push('cara pequeña');
-  if (Math.abs(m.yaw_deg) >= 12) notes.push(`girada ${Math.round(Math.abs(m.yaw_deg))}°`);
-  if (f.mouthOpen > 0.08) notes.push('boca abierta');
-  else if (f.mouthOpen > 0.035) notes.push('sonrisa');
+  if (m.face_px < 130) notes.push(L('cara pequeña', 'small face'));
+  if (Math.abs(m.yaw_deg) >= 12) notes.push(L(`girada ${Math.round(Math.abs(m.yaw_deg))}°`, `turned ${Math.round(Math.abs(m.yaw_deg))}°`));
+  if (f.mouthOpen > 0.08) notes.push(L('boca abierta', 'open mouth'));
+  else if (f.mouthOpen > 0.035) notes.push(L('sonrisa', 'smile'));
   return { refuse: '', notes };
 }
 

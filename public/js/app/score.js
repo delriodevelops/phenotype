@@ -1,6 +1,8 @@
 // The SMV model in the browser: the same arithmetic as lib/model.mjs computeScores (which is not served), fed with
 // a face score for each scenario (now · natural · extreme). The face score comes from the in-browser rater; the
 // potentials from the demo rules below until the server engine answers (then its own deltas are used).
+import { LANG } from './i18n.js';
+
 const clamp = (v, a = 0, b = 10) => Math.min(b, Math.max(a, v));
 const r1 = (v) => Math.round(v * 10) / 10;
 
@@ -132,17 +134,40 @@ export function potentials(faceNow, quiz) {
 }
 
 // the recommendations the rules give without the engine (short versions of the demo protocols)
-export const NATURAL_RECS = [
-  { name: 'Grasa al 10–12 %', action: 'Déficit de 300–500 kcal, 1.8 g/kg de proteína y 8–10k pasos: revela mandíbula y pómulos.', delta: 0.45 },
-  { name: 'Rutina de piel', action: 'Limpiador suave, SPF 50 diario y retinoide nocturno con receta.', delta: 0.25 },
-  { name: 'Corte según tu cara', action: 'Laterales cortos y volumen arriba para alargar el tercio superior.', delta: 0.2 },
-  { name: 'Cejas y barba', action: 'Perfila la ceja sin adelgazarla y define la barba bajo la mandíbula.', delta: 0.15 },
-  { name: 'Dormir 7.5–9 h', action: 'Horario fijo: menos edema bajo los ojos y mejor piel.', delta: 0.1 },
-];
-export const EXTREME_RECS = [
-  { name: 'Implantes mandibulares', action: 'PEEK a medida: anchura bigonial y ángulo más marcado.', delta: 0.5 },
-  { name: 'Genioplastia de avance', action: 'Proyecta el mentón y define el tercio inferior.', delta: 0.5 },
-  { name: 'Cantoplastia lateral', action: 'Vector cantal positivo. Riesgo alto: solo con cirujano oculoplástico.', delta: 0.45 },
-  { name: 'Barba de contorno', action: 'Barba corta y densa en el borde mandibular: simula anchura.', delta: 0.2 },
-  { name: 'Alzas internas', action: 'Plantillas de 4–6 cm: +5 cm de altura percibida.', delta: 0.15 },
-];
+// In both languages (the build writes each page from its own): same order, same deltas. In `extreme` the first three
+// are surgery and the last two perception.
+export const RECS = {
+  es: {
+    natural: [
+      { name: 'Grasa al 10–12 %', action: 'Déficit de 300–500 kcal, 1.8 g/kg de proteína y 8–10k pasos: revela mandíbula y pómulos.', delta: 0.45 },
+      { name: 'Rutina de piel', action: 'Limpiador suave, SPF 50 diario y retinoide nocturno con receta.', delta: 0.25 },
+      { name: 'Corte según tu cara', action: 'Laterales cortos y volumen arriba para alargar el tercio superior.', delta: 0.2 },
+      { name: 'Cejas y barba', action: 'Perfila la ceja sin adelgazarla y define la barba bajo la mandíbula.', delta: 0.15 },
+      { name: 'Dormir 7.5–9 h', action: 'Horario fijo: menos edema bajo los ojos y mejor piel.', delta: 0.1 },
+    ],
+    extreme: [
+      { name: 'Implantes mandibulares', action: 'PEEK a medida: anchura bigonial y ángulo más marcado.', delta: 0.5 },
+      { name: 'Genioplastia de avance', action: 'Proyecta el mentón y define el tercio inferior.', delta: 0.5 },
+      { name: 'Cantoplastia lateral', action: 'Vector cantal positivo. Riesgo alto: solo con cirujano oculoplástico.', delta: 0.45 },
+      { name: 'Barba de contorno', action: 'Barba corta y densa en el borde mandibular: simula anchura.', delta: 0.2 },
+      { name: 'Alzas internas', action: 'Plantillas de 4–6 cm: +5 cm de altura percibida.', delta: 0.15 },
+    ],
+  },
+  en: {
+    natural: [
+      { name: 'Body fat at 10–12 %', action: 'A 300–500 kcal deficit, 1.8 g/kg of protein and 8–10k steps: it uncovers jaw and cheekbones.', delta: 0.45 },
+      { name: 'Skincare routine', action: 'Gentle cleanser, SPF 50 every day and a prescription retinoid at night.', delta: 0.25 },
+      { name: 'A cut that fits your face', action: 'Short sides and volume on top to lengthen the upper third.', delta: 0.2 },
+      { name: 'Brows and beard', action: 'Shape the brow without thinning it and define the beard under the jaw.', delta: 0.15 },
+      { name: 'Sleep 7.5–9 h', action: 'A fixed schedule: less puffiness under the eyes and better skin.', delta: 0.1 },
+    ],
+    extreme: [
+      { name: 'Jaw implants', action: 'Custom PEEK: bigonial width and a sharper angle.', delta: 0.5 },
+      { name: 'Advancement genioplasty', action: 'Projects the chin and defines the lower third.', delta: 0.5 },
+      { name: 'Lateral canthoplasty', action: 'Positive canthal vector. High risk: only with an oculoplastic surgeon.', delta: 0.45 },
+      { name: 'Contour beard', action: 'A short, dense beard along the jawline: it fakes width.', delta: 0.2 },
+      { name: 'Shoe lifts', action: '4–6 cm insoles: +5 cm of perceived height.', delta: 0.15 },
+    ],
+  },
+};
+export const NATURAL_RECS = RECS[LANG].natural, EXTREME_RECS = RECS[LANG].extreme;

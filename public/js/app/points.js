@@ -122,12 +122,15 @@ export function createField(max = 150000) {
   gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
   gl.clearColor(0, 0, 0, 1);
 
-  let alive = true;
+  // density: pixels of this canvas per unit of w × h (the stage raises it when its window fills a large screen); the
+  // picture is the same one, drawn finer, and whoever copies it gives it its w × h
+  let alive = true, density = 1;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); alive = false; });
 
   return {
     canvas, max,
     get alive() { return alive && !gl.isContextLost(); },
+    set density(v) { density = v; },
     // upload a formation { pos: Float32Array(n·3), col: Float32Array(n·4), n } into a slot
     put(slot, f) {
       const s = slots[slot], n = Math.min(f.n, max);
@@ -142,8 +145,9 @@ export function createField(max = 150000) {
     draw({ w, h, from = 0, to = from, mix = 0, delay = 0.7, sweep = 0, sweepDir = [0, 1], sweepNoise = 0.18, spread = 0, arc = 0.16, time = 0, drift = 0,
       gain = 1, size = 3.2, yaw = 0, pitch = 0, pivot = null, focal = 0, scan = null, tint = [0.776, 1, 0.239], n = 0, first = 0, keep = false, focus = null, focusDim = 0, gate = null }) {
       if (!this.alive) return false;
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      gl.viewport(0, 0, w, h);
+      const pw = Math.round(w * density), ph = Math.round(h * density);
+      if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+      gl.viewport(0, 0, pw, ph);
       if (!keep) gl.clear(gl.COLOR_BUFFER_BIT);
       const A = slots[from], B = slots[to], count = Math.max(0, Math.min(n || 1e9, Math.min(A.n, B.n) - first));
       if (!count) return true;
@@ -156,7 +160,7 @@ export function createField(max = 150000) {
       gl.uniform3f(U.uPivot, pv[0], pv[1], pv[2] || 0);
       gl.uniform4f(U.uMorph, mix, delay, sweep, spread);
       gl.uniform3f(U.uSweepDir, sweepDir[0], sweepDir[1], sweepNoise);
-      gl.uniform4f(U.uView, yaw, pitch, focal || w * 2.4, size);
+      gl.uniform4f(U.uView, yaw, pitch, focal || w * 2.4, size * density);
       gl.uniform4f(U.uLife, time, drift, gain, arc);
       if (scan) gl.uniform4f(U.uScan, scan.y, scan.width ?? 26, scan.strength ?? 1, scan.cut === true ? 1 : scan.cut || 0); else gl.uniform4f(U.uScan, -1e5, 1, 0, 0);
       gl.uniform3f(U.uTint, tint[0], tint[1], tint[2]);

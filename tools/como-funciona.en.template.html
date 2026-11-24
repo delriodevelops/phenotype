@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+@@LANG@@
+@@MOTION@@
+  <title>How it works — PHENOTYPE</title>
+  <meta name="description" content="How PHENOTYPE measures a face: detection, isolation, the model and its accuracy, the PSL and SMV scale, one face evolving from Sub-5 to True Adam, how to climb a tier, privacy and frequent questions.">
+  <meta name="theme-color" content="#05070a">
+  <meta property="og:title" content="How PHENOTYPE works">
+  <meta property="og:description" content="The method, the scale, the accuracy and the privacy of the PSL face scanner.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070a'/%3E%3Cpath d='M6 6h6M6 6v6M26 26h-6M26 26v-6' stroke='%23c6ff3d' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23d7dde5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@500;700;900&display=swap">
+  <link rel="stylesheet" href="@@ROOT@@css/ui.css">
+  <script type="module" src="@@ROOT@@js/app/evolve.js"></script>
+</head>
+<body>
+  <header class="hud">
+    <a class="hud__brand" href="./"><strong>PHENOTYPE</strong><span>FACE SCANNER · PSL 1–8</span></a>
+    <nav class="hud__nav" aria-label="Main">
+      <a class="btn btn--sm btn--go" href="./#analizar">Measure my face</a>
+      <a class="btn btn--sm btn--quiet hud__lang" href="@@ALT@@" hreflang="es" lang="es" title="Leer en español">ES</a>
+      <button type="button" class="btn btn--sm btn--quiet" data-motion-toggle data-label-full="Calm" data-label-reduced="Animate" title="Turn the animations on or off"><span data-motion-label>Calm</span></button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="sec how-hero" aria-labelledby="t-how">
+      <p class="label">Scanner manual · <b>v2</b></p>
+      <h1 class="display" id="t-how">How it <em>works.</em></h1>
+      <p class="lede">Everything that does not fit on the front page: what the scanner measures, how accurately, what each tier means, one face walking through the seven tiers, how a score goes up and what happens to your photo.</p>
+      <nav class="toc" aria-label="On this page">
+        <a href="#metodo">01 Method</a><a href="#escala">02 Scale</a><a href="#caso">03 Evolution</a><a href="#subir">04 How to climb</a><a href="#glosario">05 Glossary</a><a href="#precision">06 Accuracy</a><a href="#privacidad">07 Privacy</a><a href="#faq">08 Questions</a>
+      </nav>
+    </section>
+
+    <section class="sec" id="metodo" aria-labelledby="t-metodo">
+      <div class="sec__head"><h2 class="h2" id="t-metodo">01 · The method</h2><p class="label">4 steps · all in your browser</p></div>
+      <ol class="steps steps--4">
+        <li><span class="label acc">01 · Detects</span><h3>478 points</h3><p>MediaPipe places 478 points on every face in the photo (up to 8): turn, tilt, smile, open mouth and size. If the photo will not do (in profile, too small, covered) it tells you before measuring.</p></li>
+        <li><span class="label acc">02 · Isolates</span><h3>Only the face</h3><p>It crops the face, paints the background a neutral grey and normalises the light. That way the room, the filter and the clothes do not score: the model was trained on faces seen in the same conditions.</p></li>
+        <li><span class="label acc">03 · Measures</span><h3>A vision model</h3><p>CLIP (ViT-B/32) turns the face into 512 numbers. A linear probe trained on thousands of human ratings (MEBeauty) translates them into a score, and the effect of the turn and the expression is corrected.</p></li>
+        <li><span class="label acc">04 · Calibrates</span><h3>To the PSL scale</h3><p>The score is taken to the PSL scale with 470 ratings per tier made by hand, and anchored on a real reference (PSL 5.0). It detects the sex and uses a model of its own for women.</p></li>
+      </ol>
+      <p class="disclaimer">The geometric measures (canthal tilt, FWHR, symmetry…) come from the same points and are shown as a reference: the score is not their sum, it is what the model sees in the whole face.</p>
+    </section>
+
+    <section class="sec" id="escala" aria-labelledby="t-escala">
+      <div class="sec__head"><h2 class="h2" id="t-escala">02 · The scale</h2><p class="label">PSL · SMV · percentile</p></div>
+      <dl class="defs">
+        <div><dt>PSL</dt><dd>From 1 to 8, the face alone. A 4 is the street average; above 7.5 the engine can no longer tell faces apart.</dd></div>
+        <div><dt>SMV</dt><dd>From 0 to 100, the value on the dating market. For men the face weighs 45 %; height, body and status 15 % each; social ease, 10 %. For women the face weighs 55 % and the body 20 %.</dd></div>
+        <div><dt>Percentile</dt><dd>The people of your sex who fall below you. P80: you beat 80 in every 100.</dd></div>
+      </dl>
+      <div class="tiertable" role="table" aria-label="Tiers by PSL">
+        <div role="row" class="tiertable__head"><span role="columnheader">PSL</span><span role="columnheader">Percentile</span><span role="columnheader">Men</span><span role="columnheader">Women</span></div>
+        <div role="row"><span role="cell">&lt; 3.5</span><span role="cell">P0–20</span><b role="cell">Sub-5</b><b role="cell">Sub-5</b></div>
+        <div role="row"><span role="cell">3.5–4.25</span><span role="cell">P20–50</span><b role="cell">LTN</b><b role="cell">LTB</b></div>
+        <div role="row"><span role="cell">4.25–5</span><span role="cell">P50–75</span><b role="cell">MTN</b><b role="cell">MTB</b></div>
+        <div role="row"><span role="cell">5–5.75</span><span role="cell">P75–93</span><b role="cell">HTN</b><b role="cell">HTB</b></div>
+        <div role="row"><span role="cell">5.75–6.5</span><span role="cell">P93–99</span><b role="cell">Chadlite</b><b role="cell">Stacylite</b></div>
+        <div role="row"><span role="cell">6.5–7.5</span><span role="cell">P99+</span><b role="cell">Chad</b><b role="cell">Stacy</b></div>
+        <div role="row"><span role="cell">≥ 7.5</span><span role="cell">ceiling</span><b role="cell">True Adam</b><b role="cell">True Eve</b></div>
+      </div>
+      <p class="disclaimer">Chad and True Adam measure the same: 7.5 is the engine's ceiling. The True Adam is not a tier anyone reaches: it is the canon everything else is measured against.</p>
+    </section>
+
+    <!-- 03 · the evolution: one face through the seven tiers, seamlessly (js/app/evolve.js). Every tier stands on its
+         own: its own picture, its own numbers, its own description. None is defined from another. -->
+    <section class="sec evo" id="caso" data-evo="@@ROOT@@data/case.json" aria-labelledby="t-caso">
+      <div class="sec__head"><h2 class="h2" id="t-caso">03 · The evolution: from Sub-5 to True Adam</h2><p class="label">One face · seven tiers · no cuts</p></div>
+      <p class="lede">The same person in the seven tiers of the scale. Drag the bar, use the arrow keys or press play: the face changes continuously and the numbers with it. Each tier is measured separately, as a different face: none is defined from another.</p>
+      <div class="evo__stage">
+        <figure class="evo__view" data-evo-view>
+          <img class="evo__poster" data-evo-poster src="@@EVO_POSTER@@" alt="" width="600" height="750">
+          <canvas class="evo__canvas" data-evo-canvas role="img" aria-label="The face changing from one tier to the next"></canvas>
+        </figure>
+        <div class="evo__read">
+          <p class="label acc" data-evo-kind>@@EVO_KIND@@</p>
+          <h3 class="evo__tier" data-evo-tier aria-live="polite">@@EVO_TIER@@</h3>
+          <dl class="readout">
+            <div><dt>PSL</dt><dd data-evo-psl>@@EVO_PSL@@</dd></div>
+            <div><dt>Percentile</dt><dd data-evo-pct>@@EVO_PCT@@</dd></div>
+            <div><dt>SMV</dt><dd data-evo-smv>@@EVO_SMV@@</dd></div>
+          </dl>
+          <p class="evo__note" data-evo-note>@@EVO_NOTE@@</p>
+          <ul class="measures measures--1">@@EVO_MEASURES@@</ul>
+        </div>
+      </div>
+      <div class="evo__rail">
+        <button type="button" class="btn btn--sm evo__play" data-evo-play><span class="evo__play-go">Play</span><span class="evo__play-stop">Stop</span></button>
+        <div class="evo__track">
+          <input class="evo__range" type="range" min="0" max="6" step="0.001" value="0" data-evo-range aria-label="Tier of the evolution">
+          <ol class="evo__ticks">@@EVO_TICKS@@</ol>
+        </div>
+      </div>
+      <p class="disclaimer">@@CASE_NOTE@@ One of the seven is a real photo; the other six are AI simulations of the same person.</p>
+      <script type="application/json" data-evo-notes>@@EVO_NOTES@@</script>
+    </section>
+
+    <section class="sec" id="subir" aria-labelledby="t-subir">
+      <div class="sec__head"><h2 class="h2" id="t-subir">04 · How to climb a tier</h2><p class="label">Three levers</p></div>
+      <div class="levers">
+        <article class="lever"><span class="label acc">Polish · softmaxxing</span><h3>Habits</h3><p class="lever__lede">It changes skin, body fat, hair and brows. With time.</p>@@HABITS@@</article>
+        <article class="lever"><span class="label acc">Light · fraudmaxxing</span><h3>Perception</h3><p class="lever__lede">It changes how you are seen, not what you are.</p>@@FRAUDS@@</article>
+        <article class="lever"><span class="label acc">Chisel · hardmaxxing</span><h3>Features</h3><p class="lever__lede">It changes bone and cartilage. Only with surgery.</p>@@SURGERY@@</article>
+      </div>
+      <p class="disclaimer">PHENOTYPE does not recommend surgery. It shows what each procedure would change so that you understand your ceiling. Any surgery is to be weighed with a board-certified surgeon. Never bonesmashing, hormones without a prescription or dangerous shortcuts.</p>
+    </section>
+
+    <section class="sec" id="glosario" aria-labelledby="t-glosario">
+      <div class="sec__head"><h2 class="h2" id="t-glosario">05 · Glossary</h2><p class="label">The jargon, translated</p></div>
+      <dl class="gloss">@@GLOSS@@</dl>
+    </section>
+
+    <section class="sec" id="precision" aria-labelledby="t-precision">
+      <div class="sec__head"><h2 class="h2" id="t-precision">06 · Accuracy and biases</h2><p class="label">What it knows and what it does not</p></div>
+      <ul class="stats">
+        <li><b>r 0.73</b><span>agreement with people's average rating for men (cross-validation, MEBeauty)</span></li>
+        <li><b>r 0.77</b><span>the same agreement in the women's model</span></li>
+        <li><b>470</b><span>ratings per tier made by hand to calibrate the PSL scale</span></li>
+        <li><b>7.5</b><span>measuring ceiling: above it the engine can no longer tell faces apart</span></li>
+      </ul>
+      <div class="cols">
+        <div><h3 class="h3">What moves it</h3><p>Hard light, the camera angle, the distance (a selfie at arm's length widens the nose and narrows the face), the expression and the resolution. The scanner corrects turn and smile, but a bad photo still scores lower than a good one.</p></div>
+        <div><h3 class="h3">Known biases</h3><p>The human ratings it learns from carry the biases of whoever made them: age, skin tone and cultural standards. It works best with adults aged 18 to 45 and frontal photos. It is an estimate for entertainment, not a truth about anyone.</p></div>
+        <div><h3 class="h3">The measures</h3><p>They are 2D measures on a frontal photo: good for comparing, not for diagnosing. The real gonial angle needs a profile or a CT scan.</p></div>
+      </div>
+    </section>
+
+    <section class="sec" id="privacidad" aria-labelledby="t-priv">
+      <div class="sec__head"><h2 class="h2" id="t-priv">07 · Privacy</h2><p class="label">Your photo never leaves your device</p></div>
+      <ul class="facts facts--wide">
+        <li>Where it is analysed <b>in your browser (WebAssembly + WebGL)</b></li>
+        <li>Is the photo uploaded to a server <b>no, never</b></li>
+        <li>What is downloaded <b>the models (~90 MB, once; they stay cached)</b></li>
+        <li>What is stored <b>your optional answers and preferences, only in this browser</b></li>
+        <li>How to delete it <b>the “Delete my data” button next to Measure</b></li>
+        <li>Minimum age <b>18</b></li>
+        <li>How to check <b>the code is open: <a href="https://github.com/delriodevelops/phenotype" rel="noopener">github.com/delriodevelops/phenotype</a></b></li>
+      </ul>
+      <p class="disclaimer">Measure only your own face or that of someone who has given you permission. To share a result without showing the face, use the Face switch: blurred, pixelated or hidden.</p>
+    </section>
+
+    <section class="sec" id="faq" aria-labelledby="t-faq">
+      <div class="sec__head"><h2 class="h2" id="t-faq">08 · Questions</h2></div>
+      <div class="faq">
+        <details><summary>Which photo should I upload?</summary><p>Frontal, at eye level, soft light, neutral expression, no glasses or cap. A selfie at arm's length distorts the nose and narrows the face: if you can, have someone take it from 1.5 m with 2× zoom.</p></details>
+        <details><summary>Why does my score change between two photos?</summary><p>Because light, angle and distance change what the model sees, just as they change what a person sees. Measure several good photos and keep the median. If it says “uncertain reading”, try again with another photo.</p></details>
+        <details><summary>How do I compare with a friend or make a ranking?</summary><p>Versus mode for two faces (two photos, or one photo with both) and Tier list mode for three or more. The photos you upload add up, and you can change mode without losing them.</p></details>
+        <details><summary>How do I share it in stories or on X?</summary><p>On the result choose Story 9:16 or X 16:9 and press Share. On a phone the share menu opens; on a computer the image is downloaded. The card keeps clear the area that Instagram's buttons cover.</p></details>
+        <details><summary>Are the photos in the evolution real?</summary><p>One of the seven is a real photo of the author, with consent. The other six are AI simulations of the same person. The engine measured each one separately, as it measures any photo.</p></details>
+        <details><summary>Why do Chad and True Adam have the same PSL?</summary><p>Because 7.5 is the engine's ceiling: above it, it can no longer tell faces apart. The True Adam is a theoretical ideal, not a tier anyone reaches.</p></details>
+        <details><summary>Do you recommend that I get surgery?</summary><p>No. We show what each procedure would change so that you understand your ceiling. Any surgery is to be weighed with a board-certified surgeon.</p></details>
+      </div>
+    </section>
+
+    <section class="sec how-cta" aria-labelledby="t-cta">
+      <h2 class="display" id="t-cta">What does <em>your face</em> score?</h2>
+      <p><a class="btn btn--go" href="./#analizar">Measure my face</a></p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>PHENOTYPE · for entertainment, 18+ only. Not medical advice. An estimate from AI models; it does not measure your worth as a person.</span>
+    <span><a href="./">Back to the scanner</a> · <a href="https://github.com/delriodevelops/phenotype" rel="noopener">Open source on GitHub</a></span>
+  </footer>
+</body>
+</html>

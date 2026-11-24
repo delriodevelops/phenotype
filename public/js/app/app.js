@@ -18,6 +18,8 @@ import { measureFace, checkFace } from './measure.js';
 import { makeBust } from './censor.js';
 import { loadSegmenter } from './matte.js';
 import { createStage } from './stage.js';
+import { L, LOCALE, asset } from './i18n.js';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -47,7 +49,7 @@ function hud({ tl, tr, bl, br, tier } = {}) {
   setText('[data-hud-tl]', tl); setText('[data-hud-tr]', tr); setText('[data-hud-bl]', bl); setText('[data-hud-br]', br);
   if (tier !== undefined) { const box = $('[data-hud-tier]'); box.hidden = !tier; if (tier) { setText('[data-hud-name]', tier[0]); setText('[data-hud-psl]', tier[1]); } }
 }
-const points = () => (stage.field ? `${stage.field.max.toLocaleString('es-ES')} PUNTOS` : 'MODO FOTO');
+const points = () => (stage.field ? `${stage.field.max.toLocaleString(LOCALE)} ${L('PUNTOS', 'POINTS')}` : L('MODO FOTO', 'PHOTO MODE'));
 function setState(s) { lab.dataset.state = s; }
 function show(step, scroll = true) {
   $$('[data-step]').forEach((s) => { s.hidden = s.dataset.step !== step; });
@@ -56,12 +58,12 @@ function show(step, scroll = true) {
 
 // ---------- attract: the case face, tier by tier ----------
 let kase = null;
-const caseData = () => (kase ??= fetch('data/case.json').then((r) => r.json()).then((k) => {
+const caseData = () => (kase ??= fetch(asset('data/case.json')).then((r) => r.json()).then((k) => {
   for (const s of k.stages) {
     let p = null;
     s.bust = () => (p ??= (async () => {
       // createImageBitmap, not img.decode(): decode() waits for a paint and never settles in a tab that is not painting
-      const img = await createImageBitmap(await (await fetch(s.src)).blob());
+      const img = await createImageBitmap(await (await fetch(asset(s.src))).blob());
       const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0);
       return (s.made = makeBust(c, s.points.slice(0, 478).map(([x, y]) => ({ x: x * c.width, y: y * c.height })))).read('none');
     })());
@@ -70,7 +72,7 @@ const caseData = () => (kase ??= fetch('data/case.json').then((r) => r.json()).t
 }));
 async function attract() {
   setState('idle');
-  hud({ tl: 'CASO 001 · DEMOSTRACIÓN', tr: 'EN ESPERA', bl: '[ 01 / 04 ] SIN ESPÉCIMEN', br: points() });
+  hud({ tl: L('CASO 001 · DEMOSTRACIÓN', 'CASE 001 · DEMO'), tr: L('EN ESPERA', 'STANDBY'), bl: `[ 01 / 04 ] ${L('SIN ESPÉCIMEN', 'NO SPECIMEN')}`, br: points() });
   try {
     const k = await caseData();
     if (lab.dataset.state !== 'idle') return;
@@ -79,11 +81,16 @@ async function attract() {
 }
 
 // ---------- modes ----------
-const MODES = {
+const MODES = L({
   one: { title: '¿Cuánto puntúa <em>tu cara?</em>', multiple: false, pick: 'Subir foto', hint: '1 cara → tu tarjeta', go: 'Medir', note: 'De frente, con buena luz y sin gafas de sol.' },
   vs: { title: '¿Quién <em>gana</em> a quién?', multiple: true, pick: 'Subir dos caras', hint: '2 caras → versus', go: 'Comparar', note: 'Dos fotos, o una foto con dos caras.' },
   bulk: { title: 'La <em>tier list</em> de tu grupo.', multiple: true, pick: 'Subir fotos', hint: '3 o más → tier list', go: 'Analizar', note: 'Todas las fotos que quieras: cada cara cae en su fila.' },
-};
+}, {
+  one: { title: 'What does <em>your face</em> score?', multiple: false, pick: 'Upload photo', hint: '1 face → your card', go: 'Measure', note: 'Face the camera, in good light, no sunglasses.' },
+  vs: { title: 'Who <em>mogs</em> who?', multiple: true, pick: 'Upload two faces', hint: '2 faces → versus', go: 'Compare', note: 'Two photos, or one photo with two faces.' },
+  bulk: { title: 'Your group\'s <em>tier list.</em>', multiple: true, pick: 'Upload photos', hint: '3 or more → tier list', go: 'Analyse', note: 'As many photos as you like: every face lands in its row.' },
+});
+const MORE = { one: L('Otra foto', 'Another photo'), many: L('Añadir fotos', 'Add photos') };
 const file = $('[data-file]'), picker = $('[data-picker]');
 const note = (t) => { $('[data-note]').textContent = t; };
 function setMode(mode) {
@@ -94,7 +101,7 @@ function setMode(mode) {
   file.multiple = m.multiple;
   $('#t-cap').innerHTML = m.title;
   setText('[data-mode-hint]', m.hint);
-  $$('[data-pick-label]').forEach((el) => { el.textContent = state.entries.length ? (mode === 'one' ? 'Otra foto' : 'Añadir fotos') : m.pick; });
+  $$('[data-pick-label]').forEach((el) => { el.textContent = state.entries.length ? (mode === 'one' ? MORE.one : MORE.many) : m.pick; });
   // the photos already loaded stay: only the default ticks change with the mode
   if (state.entries.length) { pickDefault(); renderPicker(); syncStage(); syncSex(); } else { $('[data-go]').textContent = m.go; note(m.note); }
 }
@@ -119,6 +126,12 @@ async function loadCanvas(f) {
   return c;
 }
 
+// a face is called by the file it came in: "carlos_2024.jpg" → "carlos 2024" (a photo with several faces numbers them)
+function nameOf(f) {
+  const n = String(f.name || '').replace(/\.[^.]+$/, '').replace(/[_\s]+/g, ' ').trim();
+  return n.length > 40 ? `${n.slice(0, 39)}…` : n;
+}
+
 async function takePhotos(files) {
   const append = state.mode !== 'one' && state.entries.length > 0; // Versus · Lote: new photos join the ones loaded
   if (state.mode === 'one') files = files.slice(0, 1);
@@ -126,8 +139,8 @@ async function takePhotos(files) {
   const base = append ? Math.max(...state.entries.map((e) => e.photo)) + 1 : 0;
   if (!append) { state.entries = []; picker.innerHTML = ''; picker.hidden = true; }
   const before = state.entries.length;
-  note(files.length > 1 ? `Buscando caras en ${files.length} fotos…` : 'Buscando caras…');
-  hud({ tr: 'BUSCANDO CARAS' });
+  note(files.length > 1 ? L(`Buscando caras en ${files.length} fotos…`, `Looking for faces in ${files.length} photos…`) : L('Buscando caras…', 'Looking for faces…'));
+  hud({ tr: L('BUSCANDO CARAS', 'FINDING FACES') });
   let skipped = 0;
   for (const [pi, f] of files.entries()) {
     const c = await loadCanvas(f);
@@ -135,24 +148,25 @@ async function takePhotos(files) {
     let faces = [];
     try { faces = await detectAll(c); } catch (err) { console.warn('landmarks unavailable', err); }
     if (run !== state.run) return;
-    faces.forEach((face, fi) => state.entries.push({ id: `${base + pi}-${fi}`, canvas: c, face, photo: base + pi, check: checkFace(face), bust: makeBust(c, face.points) }));
-    if (files.length > 1) note(`Buscando caras… ${pi + 1} de ${files.length}`);
+    const name = nameOf(f);
+    faces.forEach((face, fi) => state.entries.push({ id: `${base + pi}-${fi}`, name: name && faces.length > 1 ? `${name} ${fi + 1}` : name, canvas: c, face, photo: base + pi, check: checkFace(face), bust: makeBust(c, face.points) }));
+    if (files.length > 1) note(L(`Buscando caras… ${pi + 1} de ${files.length}`, `Looking for faces… ${pi + 1} of ${files.length}`));
   }
   // every new face is cut from its background before it is shown (the stage and the cards are the face and nothing else)
   const fresh = state.entries.slice(before);
-  if (fresh.length) { note(fresh.length > 1 ? `Aislando ${fresh.length} caras del fondo…` : 'Aislando la cara del fondo…'); hud({ tr: 'AISLANDO' }); }
+  if (fresh.length) { note(fresh.length > 1 ? L(`Aislando ${fresh.length} caras del fondo…`, `Cutting ${fresh.length} faces from the background…`) : L('Aislando la cara del fondo…', 'Cutting the face from the background…')); hud({ tr: L('AISLANDO', 'ISOLATING') }); }
   for (const en of fresh) { await en.bust.prepare(); if (run !== state.run) return; }
   file.value = '';
   if (state.entries.length === before) {
-    note(state.entries.length ? `No se ve ninguna cara nueva. ${pickerNote()}` : 'No se ve ninguna cara. Prueba con otra foto, de frente y bien iluminada.');
-    hud({ tr: state.entries.length ? 'ADQUIRIDO' : 'EN ESPERA' });
+    note(state.entries.length ? `${L('No se ve ninguna cara nueva.', 'No new face in sight.')} ${pickerNote()}` : L('No se ve ninguna cara. Prueba con otra foto, de frente y bien iluminada.', 'No face in sight. Try another photo, facing the camera and well lit.'));
+    hud({ tr: state.entries.length ? ACQUIRED : L('EN ESPERA', 'STANDBY') });
     return;
   }
   pickDefault();
-  $$('[data-pick-label]').forEach((el) => { el.textContent = state.mode === 'one' ? 'Otra foto' : 'Añadir fotos'; });
+  $$('[data-pick-label]').forEach((el) => { el.textContent = state.mode === 'one' ? MORE.one : MORE.many; });
   show('capture', false); setState('ready');
   renderPicker(); syncStage();
-  if (skipped) note(`${pickerNote()} (${skipped} archivo${skipped > 1 ? 's' : ''} no se pudo leer)`);
+  if (skipped) note(`${pickerNote()} (${L(`${skipped} archivo${skipped > 1 ? 's' : ''} no se pudo leer`, `${skipped} file${skipped > 1 ? 's' : ''} could not be read`)})`);
   syncSex();
 }
 
@@ -169,22 +183,23 @@ function pickerNote() {
   const n = chosen().length, total = state.entries.length;
   if (total === 1) {
     const e = state.entries[0];
-    if (e.check.refuse) return `${e.check.refuse} Prueba con otra foto.`;
-    if (state.mode === 'vs') return 'Falta la otra cara: añade una segunda foto, o usa una en la que salgan las dos.';
-    return e.check.notes.length ? `Cara detectada (${e.check.notes.join(', ')}: se corrige).` : 'Cara detectada. Lista para medir.';
+    if (e.check.refuse) return `${e.check.refuse} ${L('Prueba con otra foto.', 'Try another photo.')}`;
+    if (state.mode === 'vs') return L('Falta la otra cara: añade una segunda foto, o usa una en la que salgan las dos.', 'The other face is missing: add a second photo, or use one that shows both.');
+    return e.check.notes.length ? L(`Cara detectada (${e.check.notes.join(', ')}: se corrige).`, `Face found (${e.check.notes.join(', ')}: corrected for).`) : L('Cara detectada. Lista para medir.', 'Face found. Ready to measure.');
   }
-  return `${total} caras · ${n} elegida${n === 1 ? '' : 's'} → ${n <= 1 ? 'tarjeta' : n === 2 ? 'versus' : 'tier list'}. Pulsa una cara para elegirla o quitarla.`;
+  const to = n <= 1 ? L('tarjeta', 'card') : n === 2 ? 'versus' : 'tier list';
+  return L(`${total} caras · ${n} elegida${n === 1 ? '' : 's'} → ${to}. Pulsa una cara para elegirla o quitarla.`, `${total} faces · ${n} chosen → ${to}. Tap a face to pick it or drop it.`);
 }
 
 function renderPicker() {
   const many = state.entries.length > 1;
   picker.hidden = !many;
   picker.innerHTML = many ? state.entries.map((e, i) => `
-    <button type="button" class="pick" data-pick="${e.id}" aria-pressed="${!!e.selected}" ${e.check.refuse && !DEBUG ? 'disabled' : ''} title="${e.check.refuse || (e.check.notes.join(', ') || 'Cara ' + (i + 1))}">
-      <img src="${e.bust.thumb()}" alt="Cara ${i + 1}"><span class="pick__n">${i + 1}</span>${e.check.refuse ? '<span class="pick__x">no medible</span>' : ''}
+    <button type="button" class="pick" data-pick="${e.id}" aria-pressed="${!!e.selected}" ${e.check.refuse && !DEBUG ? 'disabled' : ''} title="${esc(e.check.refuse || [e.name || `${FACE} ${i + 1}`, ...e.check.notes].join(' · '))}">
+      <img src="${e.bust.thumb()}" alt="${esc(e.name || `${FACE} ${i + 1}`)}"><span class="pick__n">${i + 1}</span>${e.check.refuse ? `<span class="pick__x">${L('no medible', 'not measurable')}</span>` : ''}
     </button>`).join('') : '';
   const sel = chosen();
-  $('[data-go]').textContent = sel.length >= 3 ? `Analizar ${sel.length}` : sel.length === 2 ? 'Comparar' : 'Medir';
+  $('[data-go]').textContent = sel.length >= 3 ? `${MODES.bulk.go} ${sel.length}` : sel.length === 2 ? MODES.vs.go : MODES.one.go;
   quiz.dataset.result = sel.length <= 1 ? 'card' : 'multi'; // the questions only matter for the single card (SMV)
   note(pickerNote());
 }
@@ -198,9 +213,9 @@ picker.addEventListener('click', (e) => {
 function syncStage() {
   const sel = chosen(), shown = sel.length ? sel : state.entries.slice(0, 1);
   stage.faces(shown.map((e) => e.bust.read('none')));
-  stage.canvas.setAttribute('aria-label', shown.length === 1 ? 'El espécimen: tu foto, lista para medir' : `El espécimen: ${shown.length} caras, listas para medir`);
+  stage.canvas.setAttribute('aria-label', shown.length === 1 ? L('El espécimen: tu foto, lista para medir', 'The specimen: your photo, ready to measure') : L(`El espécimen: ${shown.length} caras, listas para medir`, `The specimen: ${shown.length} faces, ready to measure`));
   const n = sel.length;
-  hud({ tl: `ESPÉCIMEN · ${n} CARA${n === 1 ? '' : 'S'}`, tr: 'ADQUIRIDO', bl: `[ 02 / 04 ] ${n <= 1 ? 'LISTO PARA MEDIR' : n === 2 ? 'LISTO: VERSUS' : 'LISTO: TIER LIST'}`, br: points(), tier: null });
+  hud({ tl: L(`ESPÉCIMEN · ${n} CARA${n === 1 ? '' : 'S'}`, `SPECIMEN · ${n} FACE${n === 1 ? '' : 'S'}`), tr: ACQUIRED, bl: `[ 02 / 04 ] ${n <= 1 ? READY : n === 2 ? L('LISTO: VERSUS', 'READY: VERSUS') : L('LISTO: TIER LIST', 'READY: TIER LIST')}`, br: points(), tier: null });
 }
 
 // one face ticked: detect its gender and set the toggle (the visitor can still correct it)
@@ -212,24 +227,26 @@ function syncSex() {
     if (!en.selected) return;
     en.sexDetected = g;
     const radio = $(`input[name=sex][value="${g.sex}"]`, quiz); if (radio) { radio.checked = true; setSex(g.sex); saveAnswers(); }
-    if (lab.dataset.state === 'ready' && state.mode === 'one') note(`${pickerNote()} Detectado: ${g.sex === 'f' ? 'mujer' : 'hombre'} (puedes cambiarlo en los datos opcionales).`);
+    if (lab.dataset.state === 'ready' && state.mode === 'one') note(`${pickerNote()} ${L(`Detectado: ${g.sex === 'f' ? 'mujer' : 'hombre'} (puedes cambiarlo en los datos opcionales).`, `Detected: ${g.sex === 'f' ? 'woman' : 'man'} (you can change it in the optional details).`)}`);
   }).catch((err) => console.warn('sex detection unavailable', err));
 }
 
 // ---------- the answers (only for the single card) ----------
 const HAIR = {
-  m: [['completo', 'completo'], ['entradas', 'entradas'], ['coronilla', 'coronilla'], ['avanzado', 'pérdida avanzada']],
-  f: [['denso', 'denso'], ['normal', 'normal'], ['fino', 'fino o con pérdida']],
+  m: [['completo', L('completo', 'full')], ['entradas', L('entradas', 'receding')], ['coronilla', L('coronilla', 'thinning crown')], ['avanzado', L('pérdida avanzada', 'advanced loss')]],
+  f: [['denso', L('denso', 'thick')], ['normal', 'normal'], ['fino', L('fino o con pérdida', 'fine or thinning')]],
 };
+const ASSUMED = L('(supuesto)', '(assumed)'), FACE = L('Cara', 'Face');
+const ACQUIRED = L('ADQUIRIDO', 'ACQUIRED'), READY = L('LISTO PARA MEDIR', 'READY TO MEASURE');
 // every answer is optional: a blank is the population median for the sex, shown as "(supuesto)"
 const MEDIAN = { m: { height_cm: 176, bodyfat: '15-19', bfText: '15–19 %' }, f: { height_cm: 163, bodyfat: '20-24', bfText: '20–24 %' } };
 const sexOf = () => ($('input[name=sex]:checked', quiz)?.value === 'f' ? 'f' : 'm');
 function setSex(sex) {
   const hair = $('[data-hair]'), keep = hair.value;
-  hair.innerHTML = '<option value="">normal (supuesto)</option>' + HAIR[sex].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  hair.innerHTML = `<option value="">normal ${ASSUMED}</option>` + HAIR[sex].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   if (HAIR[sex].some(([v]) => v === keep)) hair.value = keep;
   $('[data-height]').placeholder = `${MEDIAN[sex].height_cm}`;
-  $('[data-bodyfat] option[value=""]').textContent = `${MEDIAN[sex].bfText} (supuesto)`;
+  $('[data-bodyfat] option[value=""]').textContent = `${MEDIAN[sex].bfText} ${ASSUMED}`;
 }
 $$('input[name=sex]', quiz).forEach((r) => r.addEventListener('change', () => setSex(r.value)));
 
@@ -259,7 +276,7 @@ quiz.addEventListener('change', saveAnswers);
 $('[data-forget]').addEventListener('click', () => {
   try { localStorage.removeItem(KEY); } catch {}
   quiz.reset(); setSex('m');
-  note('Tus respuestas se han borrado de este navegador.');
+  note(L('Tus respuestas se han borrado de este navegador.', 'Your answers have been deleted from this browser.'));
 });
 restoreAnswers();
 
@@ -268,13 +285,13 @@ function readQuiz() {
   const sex = q.sex === 'f' ? 'f' : 'm', assumed = [];
   const fill = (k, v, label) => { if (q[k] === '' || q[k] == null) { q[k] = v; if (label && !assumed.includes(label)) assumed.push(label); } };
   fill('age', 25, null);
-  fill('height_cm', MEDIAN[sex].height_cm, 'altura');
-  fill('bodyfat', MEDIAN[sex].bodyfat, 'físico');
-  fill('training', 2, 'físico');
-  fill('status', '15-30k|empleado', 'estatus');
-  fill('social', 3, 'soltura social');
-  if (!q.skin) assumed.push('piel');
-  if (!q.hair) assumed.push('pelo');
+  fill('height_cm', MEDIAN[sex].height_cm, L('altura', 'height'));
+  fill('bodyfat', MEDIAN[sex].bodyfat, L('físico', 'body'));
+  fill('training', 2, L('físico', 'body'));
+  fill('status', '15-30k|empleado', L('estatus', 'status'));
+  fill('social', 3, L('soltura social', 'social ease'));
+  if (!q.skin) assumed.push(L('piel', 'skin'));
+  if (!q.hair) assumed.push(L('pelo', 'hair'));
   for (const k of ['age', 'height_cm', 'training', 'sleep', 'social', 'style']) q[k] = Number(q[k]);
   [q.income, q.career] = String(q.status).split('|');
   delete q.status; delete q.consent;
@@ -283,28 +300,29 @@ function readQuiz() {
 
 // ---------- measure ----------
 // the first visit downloads the model: say how far along it is
-addEventListener('phenotype:model', (e) => { if (lab.dataset.state === 'scan') hud({ tr: `MODELO ${Math.round((e.detail.loaded / e.detail.total) * 100)} %` }); });
+addEventListener('phenotype:model', (e) => { if (lab.dataset.state === 'scan') hud({ tr: `${L('MODELO', 'MODEL')} ${Math.round((e.detail.loaded / e.detail.total) * 100)} %` }); });
 
 quiz.addEventListener('submit', async (e) => {
   e.preventDefault();
   const sel = chosen();
-  if (!sel.length) { note(state.entries.length ? 'Elige al menos una cara.' : 'Primero una foto.'); return; }
+  if (!sel.length) { note(state.entries.length ? L('Elige al menos una cara.', 'Pick at least one face.') : L('Primero una foto.', 'A photo first.')); return; }
   if (!quiz.reportValidity()) return; // only the consent check is required
   const { q, assumed } = readQuiz();
-  if (sel.length === 1 && q.age < 18) { const a = $('[name=age]', quiz); $('.more', quiz).open = true; a.setCustomValidity('PHENOTYPE solo mide a mayores de edad.'); a.reportValidity(); a.addEventListener('input', () => a.setCustomValidity(''), { once: true }); return; }
+  if (sel.length === 1 && q.age < 18) { const a = $('[name=age]', quiz); $('.more', quiz).open = true; a.setCustomValidity(L('PHENOTYPE solo mide a mayores de edad.', 'PHENOTYPE only measures adults.')); a.reportValidity(); a.addEventListener('input', () => a.setCustomValidity(''), { once: true }); return; }
   state.quiz = q;
   const go = $('[data-go]'), label = go.textContent; go.disabled = true;
   setState('scan'); stage.scan(true);
-  hud({ tr: 'MIDIENDO', bl: '[ 03 / 04 ] MIDIENDO' });
+  hud({ tr: L('MIDIENDO', 'MEASURING'), bl: `[ 03 / 04 ] ${L('MIDIENDO', 'MEASURING')}` });
   const run = ++state.run;
   try {
     const out = [];
     for (const [i, en] of sel.entries()) {
-      go.textContent = sel.length > 1 ? `Midiendo ${i + 1}/${sel.length}…` : 'Midiendo…';
-      note(sel.length > 1 ? `Midiendo la cara ${i + 1} de ${sel.length}…` : 'Aislando la cara y midiéndola. La primera vez tarda más: se descarga el modelo.');
+      go.textContent = sel.length > 1 ? `${L('Midiendo', 'Measuring')} ${i + 1}/${sel.length}…` : L('Midiendo…', 'Measuring…');
+      note(sel.length > 1 ? L(`Midiendo la cara ${i + 1} de ${sel.length}…`, `Measuring face ${i + 1} of ${sel.length}…`) : L('Aislando la cara y midiéndola. La primera vez tarda más: se descarga el modelo.', 'Isolating the face and measuring it. The first time takes longer: the model is downloading.'));
       const r = await measureFace(en.canvas, en.face, sel.length === 1 ? q.sex : 'auto');
       if (run !== state.run) return;
-      out.push({ ...r, entry: en, bust: en.bust, n: state.entries.indexOf(en) + 1 });
+      const n = state.entries.indexOf(en) + 1;
+      out.push({ ...r, entry: en, bust: en.bust, n, name: en.name || `${FACE} ${n}` });
     }
     await stage.scanned(); // the photo has to be points before they can form the number
     if (run !== state.run) return;
@@ -322,8 +340,8 @@ quiz.addEventListener('submit', async (e) => {
     if (matchMedia('(max-width: 860px)').matches) scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
   } catch (err) {
     console.error(err);
-    stage.scan(false); setState('ready'); hud({ tr: 'ADQUIRIDO', bl: '[ 02 / 04 ] LISTO PARA MEDIR' });
-    note('No se pudo cargar el modelo de medida. Revisa la conexión y vuelve a intentarlo.');
+    stage.scan(false); setState('ready'); hud({ tr: ACQUIRED, bl: `[ 02 / 04 ] ${READY}` });
+    note(L('No se pudo cargar el modelo de medida. Revisa la conexión y vuelve a intentarlo.', 'The measuring model could not be loaded. Check your connection and try again.'));
   } finally { go.disabled = false; go.textContent = label; }
 });
 
@@ -333,13 +351,13 @@ async function demo() {
   await st.bust(); await st.made.prepare();
   const run = ++state.run, q = { sex: 'm', age: 25, height_cm: 176, bodyfat: '15-19', training: 2, income: '15-30k', career: 'empleado', social: 3, sleep: 7, style: 3 };
   if (run !== state.run) return;
-  hud({ tier: null, tr: 'ADQUIRIDO' });
+  hud({ tier: null, tr: ACQUIRED });
   await stage.faces([st.made.read('none')]); // the scan line leaves the case photo, as it came
   if (run !== state.run) return;
   show('result', false); setState('result');
   renderResult($('[data-step="result"]'), { scores: computeScores(potentials(faceFromPsl(st.psl), q), q), metrics: st.metrics, bust: st.made, stage, demo: true });
 }
-$$('[data-demo]').forEach((b) => b.addEventListener('click', () => demo().catch((err) => { console.warn('demo', err); note('No se pudo cargar la demostración.'); })));
+$$('[data-demo]').forEach((b) => b.addEventListener('click', () => demo().catch((err) => { console.warn('demo', err); note(L('No se pudo cargar la demostración.', 'The demo could not be loaded.')); })));
 
 // ---------- debug ----------
 function debugPanel(host, r) {

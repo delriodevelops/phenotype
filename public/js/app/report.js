@@ -6,6 +6,7 @@ import { tierFor, tierLabel, tierNames, hypergamy, hypergamyAt, TIER_CUTS, NATUR
 import { cardScene, tierIndex, topText, pickMeasures } from './card.js';
 import { shareableMarkup, mountShareable } from './shareable.js';
 import { measureLines } from './breakdown.js';
+import { L, asset } from './i18n.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const one = (v) => Math.min(v, 8).toFixed(1);
@@ -17,7 +18,7 @@ export const specimenId = () => `#${Date.now().toString(36).slice(-5).toUpperCas
 // a hundred points, one per person: the ones you beat are lit, the one that is you is the signal
 export function hundred(pct) {
   const n = Math.max(0, Math.min(99, Math.round(pct)));
-  return `<div class="hundred" role="img" aria-label="Superas a ${n} de cada 100">${Array.from({ length: 100 }, (_, i) => `<i${i < n ? ' class="on"' : i === n ? ' class="you"' : ''} style="--i:${i}"></i>`).join('')}</div>`;
+  return `<div class="hundred" role="img" aria-label="${L(`Superas a ${n} de cada 100`, `You beat ${n} in every 100`)}">${Array.from({ length: 100 }, (_, i) => `<i${i < n ? ' class="on"' : i === n ? ' class="you"' : ''} style="--i:${i}"></i>`).join('')}</div>`;
 }
 // the seven tiers, yours lit
 export function ladderMarkup(psl, sex) {
@@ -35,8 +36,8 @@ const FIG = {
   f: 'M-3-6h6l5 12h-4v7h-2v-7h-2v7h-2v-7h-4z',
 };
 const EXAMPLES = { // 720×900 portraits; f: one generated face (not a real person) taken through the seven tiers
-  m: ['sub5', 'ltn', 'mid', 'mtn', 'chadlite', 'chad', 'trueadam'].map((id) => `img/case/me/${id}.webp`),
-  f: ['sub5', 'ltb', 'mtb', 'htb', 'stacylite', 'stacy', 'trueeve'].map((id) => `img/case/eve/${id}.webp`),
+  m: ['sub5', 'ltn', 'mid', 'mtn', 'chadlite', 'chad', 'trueadam'].map((id) => asset(`img/case/me/${id}.webp`)),
+  f: ['sub5', 'ltb', 'mtb', 'htb', 'stacylite', 'stacy', 'trueeve'].map((id) => asset(`img/case/eve/${id}.webp`)),
 };
 const CROP = { m: '150 170 420 420', f: '150 110 420 420' }; // the square of each portrait that holds the face
 const pslRange = (i) => (i === 0 ? `PSL <${TIER_CUTS[0]}` : i === 6 ? `PSL ${TIER_CUTS[5]}+` : `PSL ${TIER_CUTS[i - 1]}–${TIER_CUTS[i]}`);
@@ -61,26 +62,32 @@ function schemeMarkup(h, self) {
       if (i === you) lit += `${line}${o === you ? ' class="is-equal"' : ''} marker-end="url(#hy-a)"/>`; else faint += `${line}/>`;
     }
     figs += face(LX, i, h.sex, i === you ? ' is-you' : '', i === you ? self : null) + face(RX, i, h.other, reach(i) ? ' is-reach' : '')
-      + tag(LX - T / 2 - 8, i, 'end', i === you ? 'is-you' : '', own[i], i === you ? `Tú · ${P(h.own)}` : pslRange(i))
+      + tag(LX - T / 2 - 8, i, 'end', i === you ? 'is-you' : '', own[i], i === you ? `${L('Tú', 'You')} · ${P(h.own)}` : pslRange(i))
       + tag(RX + T / 2 + 8, i, 'start', reach(i) ? 'is-reach' : '', other[i], pslRange(i));
   }
-  const f = h.sex === 'f';
-  return `<svg class="scheme" viewBox="0 0 340 ${y(0) + T / 2 + 6}" role="img" aria-label="Esquema de hipergamia: en apps de ${esc(other[mine[0]])} a ${esc(other[mine[1]])}, en pareja estable ${esc(h.stable.tier)}">
+  const f = h.sex === 'f', MEN = L('Hombres', 'Men'), WOMEN = L('Mujeres', 'Women');
+  return `<svg class="scheme" viewBox="0 0 340 ${y(0) + T / 2 + 6}" role="img" aria-label="${L(`Esquema de hipergamia: en apps de ${esc(other[mine[0]])} a ${esc(other[mine[1]])}, en pareja estable ${esc(h.stable.tier)}`, `Hypergamy scheme: on apps from ${esc(other[mine[0]])} to ${esc(other[mine[1]])}, as a stable couple ${esc(h.stable.tier)}`)}">
           <defs><marker id="hy-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
-          <text x="${LX}" y="12" text-anchor="middle">${f ? 'Mujeres' : 'Hombres'}</text><text x="${RX}" y="12" text-anchor="middle">${f ? 'Hombres' : 'Mujeres'}</text>
+          <text x="${LX}" y="12" text-anchor="middle">${f ? WOMEN : MEN}</text><text x="${RX}" y="12" text-anchor="middle">${f ? MEN : WOMEN}</text>
           <g class="scheme__all">${faint}</g><g class="scheme__you">${lit}</g>${figs}
         </svg>`;
 }
 export function hypergamyMarkup(pct, sex, self = null) {
-  const h = hypergamy(pct.now, sex), nat = hypergamy(pct.natural, sex), f = sex === 'f', them = f ? 'hombres' : 'mujeres';
-  const gain = nat.stable.index > h.stable.index ? ` Con tu potencial natural, ${f ? `en apps llegarías hasta <b>${esc(nat.apps.tier)}</b>` : `tu igual pasaría a ser <b>${esc(nat.stable.tier)}</b>`}.` : '';
+  const h = hypergamy(pct.now, sex), nat = hypergamy(pct.natural, sex), f = sex === 'f';
+  const B = (t) => `<b>${esc(t)}</b>`, apps = B(h.apps.tier), equal = B(h.stable.tier), range = h.apps.index < h.stable.index;
+  const gain = nat.stable.index <= h.stable.index ? '' : f
+    ? L(` Con tu potencial natural, en apps llegarías hasta ${B(nat.apps.tier)}.`, ` With your natural potential, on apps you would reach up to ${B(nat.apps.tier)}.`)
+    : L(` Con tu potencial natural, tu igual pasaría a ser ${B(nat.stable.tier)}.`, ` With your natural potential, your equal would become ${B(nat.stable.tier)}.`);
+  const text = f
+    ? L(`En apps eliges hacia arriba: tu SMV (${P(h.own)} de mujeres) atrae a hombres hasta ${apps}. Para pareja estable, el que se queda es tu igual: ${equal}.`,
+      `On apps you choose upwards: your SMV (${P(h.own)} among women) draws men up to ${apps}. For a stable couple, the one who stays is your equal: ${equal}.`)
+    : L(`En apps ellas eligen hacia arriba: tu SMV (${P(h.own)} de hombres) te da acceso a mujeres ${range ? `de ${apps} a ${equal}` : equal}, de tu tier hacia abajo. Para pareja estable, tu igual: ${equal}.`,
+      `On apps women choose upwards: your SMV (${P(h.own)} among men) gives you access to women ${range ? `from ${apps} to ${equal}` : `at ${equal}`}, from your tier down. For a stable couple, your equal: ${equal}.`);
   return `<div class="block" data-at="end">
-        <h3 class="h3">Hipergamia</h3>
+        <h3 class="h3">${L('Hipergamia', 'Hypergamy')}</h3>
         ${schemeMarkup(h, self)}
-        <p class="hyper__t">${f
-    ? `En apps eliges hacia arriba: tu SMV (${P(h.own)} de mujeres) atrae a ${them} hasta <b>${esc(h.apps.tier)}</b>. Para pareja estable, el que se queda es tu igual: <b>${esc(h.stable.tier)}</b>.`
-    : `En apps ellas eligen hacia arriba: tu SMV (${P(h.own)} de hombres) te da acceso a ${them} ${h.apps.index < h.stable.index ? `de <b>${esc(h.apps.tier)}</b> a <b>${esc(h.stable.tier)}</b>` : `<b>${esc(h.stable.tier)}</b>`}, de tu tier hacia abajo. Para pareja estable, tu igual: <b>${esc(h.stable.tier)}</b>.`}${gain}</p>
-        <p class="disclaimer">Esquema del folclore lookism aplicado a tu SMV: en apps la atención se concentra arriba, en pareja estable cada uno acaba con su igual. Es un juego, no un dato sobre personas reales.</p>
+        <p class="hyper__t">${text}${gain}</p>
+        <p class="disclaimer">${L('Esquema del folclore lookism aplicado a tu SMV: en apps la atención se concentra arriba, en pareja estable cada uno acaba con su igual. Es un juego, no un dato sobre personas reales.', 'A scheme from lookism folklore applied to your SMV: on apps attention piles up at the top, in a stable couple everyone ends up with their equal. It is a game, not a fact about real people.')}</p>
       </div>`;
 }
 
@@ -92,45 +99,45 @@ export function renderResult(root, { scores: s, metrics: m = {}, bust, stage, pr
   root.classList.remove('result--multi');
   root.innerHTML = `
     <header class="result__head">
-      <p class="label">${demo ? 'Demostración · caso 001 · <b>así sale el tuyo</b>' : `Resultado${range ? ' · <b>medida dudosa</b>: prueba otra foto de frente y con buena luz' : ''}`}</p>
+      <p class="label">${demo ? L('Demostración · caso 001 · <b>así sale el tuyo</b>', 'Demo · case 001 · <b>this is how yours comes out</b>') : `${L('Resultado', 'Result')}${range ? L(' · <b>medida dudosa</b>: prueba otra foto de frente y con buena luz', ' · <b>uncertain reading</b>: try another photo, facing the camera and in good light') : ''}`}</p>
       <h2 class="result__tier" data-at="verdict">${esc(tierText)} <span>PSL ${one(s.psl.now)}</span></h2>
       <div data-at="verdict">${ladderMarkup(s.psl.now, sex)}</div>
     </header>
     ${shareableMarkup()}
-    <p class="result__actions">${demo ? '<button class="btn btn--go" type="button" data-pick-file>Ahora tú: subir foto</button>' : '<button class="btn" type="button" data-versus>Versus: retar a otra cara</button> <button class="btn btn--quiet" type="button" data-restart>Medir otra foto</button>'}</p>
+    <p class="result__actions">${demo ? `<button class="btn btn--go" type="button" data-pick-file>${L('Ahora tú: subir foto', 'Your turn: upload a photo')}</button>` : `<button class="btn" type="button" data-versus>${L('Versus: retar a otra cara', 'Versus: challenge another face')}</button> <button class="btn btn--quiet" type="button" data-restart>${L('Medir otra foto', 'Measure another photo')}</button>`}</p>
     <div class="result__side">
       <div class="block" data-at="end">
-        <h3 class="h3">Tu sitio entre cien</h3>
-        <div class="among">${hundred(s.percentile.now)}<p class="among__t"><b>${top ? `${top[0]} ${top[1]}` : '—'}</b>Superas a ${beat} de cada 100 ${sex === 'f' ? 'mujeres' : 'hombres'} en SMV: cara, altura, cuerpo, estatus y soltura social.</p></div>
+        <h3 class="h3">${L('Tu sitio entre cien', 'Where you stand in a hundred')}</h3>
+        <div class="among">${hundred(s.percentile.now)}<p class="among__t"><b>${top ? `${top[0]} ${top[1]}` : '—'}</b>${L(`Superas a ${beat} de cada 100 ${sex === 'f' ? 'mujeres' : 'hombres'} en SMV: cara, altura, cuerpo, estatus y soltura social.`, `You beat ${beat} in every 100 ${sex === 'f' ? 'women' : 'men'} on SMV: face, height, body, status and social ease.`)}</p></div>
         <dl class="readout">
           <div><dt>SMV</dt><dd>${s.smv.now.toFixed(1)}</dd></div>
           <div><dt>Natural</dt><dd>${one(s.psl.natural)}</dd></div>
-          <div><dt>Extremo</dt><dd>${one(s.psl.extreme)}</dd></div>
+          <div><dt>${L('Extremo', 'Extreme')}</dt><dd>${one(s.psl.extreme)}</dd></div>
         </dl>
-        ${assumed.length && !demo ? `<p class="disclaimer">Supuesto (sin responder): ${esc(assumed.join(', '))}. Rellena los datos opcionales para afinar el SMV.</p>` : ''}
+        ${assumed.length && !demo ? `<p class="disclaimer">${L(`Supuesto (sin responder): ${esc(assumed.join(', '))}. Rellena los datos opcionales para afinar el SMV.`, `Assumed (not answered): ${esc(assumed.join(', '))}. Fill in the optional details to sharpen your SMV.`)}</p>` : ''}
       </div>
       ${hypergamyMarkup(s.percentile, sex, bust?.thumb?.())}
       <div class="block" data-at="end">
-        <h3 class="h3">Cómo subir</h3>
+        <h3 class="h3">${L('Cómo subir', 'How to climb')}</h3>
         <div class="pots">
-          <div class="pot"><span class="label">Potencial natural · hábitos</span><p class="pot__n">${one(s.psl.natural)}<small>${esc(s.tier.natural)}</small></p><ul class="recs">${NATURAL_RECS.slice(0, 4).map(rec).join('')}</ul></div>
-          <div class="pot"><span class="label">Potencial extremo · cirugía</span><p class="pot__n">${one(s.psl.extreme)}<small>${esc(s.tier.extreme)}</small></p><ul class="recs">${EXTREME_RECS.slice(0, 4).map(rec).join('')}</ul></div>
+          <div class="pot"><span class="label">${L('Potencial natural · hábitos', 'Natural potential · habits')}</span><p class="pot__n">${one(s.psl.natural)}<small>${esc(s.tier.natural)}</small></p><ul class="recs">${NATURAL_RECS.slice(0, 4).map(rec).join('')}</ul></div>
+          <div class="pot"><span class="label">${L('Potencial extremo · cirugía', 'Extreme potential · surgery')}</span><p class="pot__n">${one(s.psl.extreme)}<small>${esc(s.tier.extreme)}</small></p><ul class="recs">${EXTREME_RECS.slice(0, 4).map(rec).join('')}</ul></div>
         </div>
       </div>
       <div class="block" data-at="measures">
-        <h3 class="h3">Lo que se midió</h3>
+        <h3 class="h3">${L('Lo que se midió', 'What was measured')}</h3>
         <ul class="measures">${Object.entries(IDEALS).map(([k, i]) => `<li${inRange(k, m[k]) ? ' data-in' : ''}><span>${esc(i.label)}</span><span><b>${fmt(k, m[k])}</b><small>ideal ${ideal(i)}</small></span></li>`).join('')}</ul>
       </div>
-      <p class="disclaimer">Estimación de modelos de IA con sesgos conocidos (luz, edad, tono de piel). No mide tu valor como persona ni sustituye a un profesional sanitario.</p>
+      <p class="disclaimer">${L('Estimación de modelos de IA con sesgos conocidos (luz, edad, tono de piel). No mide tu valor como persona ni sustituye a un profesional sanitario.', 'An estimate from AI models with known biases (light, age, skin tone). It does not measure your worth as a person and is no substitute for a health professional.')}</p>
     </div>`;
   root.dataset.sex = sex;
-  stage.canvas.setAttribute('aria-label', `Tarjeta: ${tierText}, PSL ${one(s.psl.now)}`);
+  stage.canvas.setAttribute('aria-label', `${L('Tarjeta', 'Card')}: ${tierText}, PSL ${one(s.psl.now)}`);
   const id = demo ? 'DEMO' : specimenId();
   // the measures taken on the face in the reveal and pinned to it on the card: the ones that say most about this face
   const stats = pickMeasures(bust.lm, m);
   return mountShareable(root, {
     stage, full: demo, name: `phenotype-${tierText.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-    text: [`Mi cara en PHENOTYPE: ${tierText} · PSL ${one(s.psl.now)}/8`, ...measureLines(m), '¿Y tú?'].join('\n'),
+    text: [`${L('Mi cara en PHENOTYPE', 'My face on PHENOTYPE')}: ${tierText} · PSL ${one(s.psl.now)}/8`, ...measureLines(m), L('¿Y tú?', 'And you?')].join('\n'),
     build: (f, mode) => cardScene(stage.field, f, { bust: bust.read(mode), psl: s.psl.now, tier: tierText, sex, percentile: s.percentile.now, smv: s.smv.now, stats: mode === 'hide' ? [] : stats, id }),
   });
 }

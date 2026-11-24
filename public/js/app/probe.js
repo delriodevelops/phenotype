@@ -9,10 +9,11 @@
 import { faceBox } from './geom.js';
 import { embedImage } from './clip.js';
 import { isolateFace, mirror, faceSignals } from './features.js';
+import { asset } from './i18n.js';
 
 const cache = {};
 async function weights(kind) {
-  cache[kind] ??= fetch(`models/w-${kind}.json`).then((r) => r.json());
+  cache[kind] ??= fetch(asset(`models/w-${kind}.json`)).then((r) => r.json());
   return cache[kind];
 }
 const unit = (a, b) => { const m = a.map((x, i) => x + b[i]); const n = Math.hypot(...m) || 1; return m.map((x) => x / n); };
@@ -50,7 +51,7 @@ const STRETCH_H = { a: -10.523, b: 2.79 };
 const STRETCH = { a: -17.801, b: 5.548 };
 const REFERENCE_SHIFT = 0.381; // owner photo u = 4.041 → 4.619 on the case fit → 5.0
 let teP = null;
-const phrases = () => (teP ??= fetch('models/te.json').then((r) => r.json()));
+const phrases = () => (teP ??= fetch(asset('models/te.json')).then((r) => r.json()));
 // What the photo reads on each of the 18 phrase pairs of te.json ("clear healthy skin" against "acne and bad skin"…):
 // above 0 it leans to the first phrase. The owner's scale is fitted on these; breakdown.js turns some into notes.
 export async function phraseLogits(f) {
@@ -69,7 +70,7 @@ export async function predictPsl(f) {
 // faces it gets the sex right 99.2 % of the time (threshold 0).
 let sexP = null;
 export async function detectSex(canvas, points) {
-  const t = await (sexP ??= fetch('models/sex.json').then((r) => r.json()));
+  const t = await (sexP ??= fetch(asset('models/sex.json')).then((r) => r.json()));
   const b = faceBox(canvas, points), s = Math.max(b.w, b.h) * 1.6;
   const oc = document.createElement('canvas'); oc.width = oc.height = 224;
   oc.getContext('2d').drawImage(canvas, b.cx - s / 2, b.cy - s / 2, s, s, 0, 0, 224, 224);
@@ -85,7 +86,7 @@ export async function detectSex(canvas, points) {
 // percentile among MEBeauty men on the owner's scale (models/map-f.json, 41 quantile knots).
 let mapP = null;
 export async function predictPslFemale(f) {
-  const [w, m] = await Promise.all([weights('Ef'), (mapP ??= fetch('models/map-f.json').then((r) => r.json()))]);
+  const [w, m] = await Promise.all([weights('Ef'), (mapP ??= fetch(asset('models/map-f.json')).then((r) => r.json()))]);
   const h = w.b0 + [...f.embIso, ...NEUTRAL].reduce((s, v, j) => s + v * w.v[j], 0);
   const k = m.knots; let psl;
   if (h <= k[0][0]) psl = k[0][1]; else if (h >= k[k.length - 1][0]) psl = k[k.length - 1][1];

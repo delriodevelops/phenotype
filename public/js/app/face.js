@@ -23,18 +23,20 @@ export function loadLandmarker() {
   return landmarkerP;
 }
 
+import { L } from './i18n.js';
+
 // Ideal ranges shown in the report (2D frontal estimates).
 export const IDEALS = {
   canthal_tilt_deg: { label: 'Canthal tilt', unit: '°', lo: 4, hi: 8, min: -6, max: 12, note: 'Inclinación del eje intercantal; positivo = canto externo más alto' },
   fwhr: { label: 'FWHR', unit: '', lo: 1.85, hi: 2.05, min: 1.5, max: 2.3, note: 'Anchura bizigomática ÷ altura glabela–labio superior' },
   esr: { label: 'ESR', unit: '', lo: 0.44, hi: 0.48, min: 0.38, max: 0.54, note: 'Distancia interpupilar ÷ anchura bizigomática' },
   midface_ratio: { label: 'Midface ratio', unit: '', lo: 0.95, hi: 1.05, min: 0.8, max: 1.25, note: 'IPD ÷ altura pupila–labio superior' },
-  jaw_ratio: { label: 'Bigonial / bizigomático', unit: '', lo: 0.86, hi: 0.94, min: 0.7, max: 1.05, note: 'Anchura mandibular relativa' },
-  chin_philtrum: { label: 'Mentón / philtrum', unit: '×', lo: 2.0, hi: 2.4, min: 1.2, max: 3.2, note: 'Altura del mentón ÷ altura del philtrum' },
-  nose_ratio: { label: 'Alar / intercantal', unit: '', lo: 0.95, hi: 1.1, min: 0.75, max: 1.45, note: 'Anchura nasal ÷ distancia intercantal' },
-  lip_ratio: { label: 'Labio inf. / sup.', unit: '', lo: 1.4, hi: 1.8, min: 0.8, max: 2.6, note: 'Altura del labio inferior ÷ superior' },
-  third_lower: { label: 'Tercio inferior', unit: '%', lo: 32, hi: 36, min: 26, max: 42, note: 'Subnasal–mentón sobre la altura facial medida' },
-  symmetry: { label: 'Simetría bilateral', unit: '/100', lo: 88, hi: 100, min: 60, max: 100, note: 'Desviación media de pares respecto al eje medio' },
+  jaw_ratio: { label: L('Bigonial / bizigomático', 'Bigonial / bizygomatic'), unit: '', lo: 0.86, hi: 0.94, min: 0.7, max: 1.05, note: 'Anchura mandibular relativa' },
+  chin_philtrum: { label: L('Mentón / philtrum', 'Chin / philtrum'), unit: '×', lo: 2.0, hi: 2.4, min: 1.2, max: 3.2, note: 'Altura del mentón ÷ altura del philtrum' },
+  nose_ratio: { label: L('Alar / intercantal', 'Alar / intercanthal'), unit: '', lo: 0.95, hi: 1.1, min: 0.75, max: 1.45, note: 'Anchura nasal ÷ distancia intercantal' },
+  lip_ratio: { label: L('Labio inf. / sup.', 'Lower / upper lip'), unit: '', lo: 1.4, hi: 1.8, min: 0.8, max: 2.6, note: 'Altura del labio inferior ÷ superior' },
+  third_lower: { label: L('Tercio inferior', 'Lower third'), unit: '%', lo: 32, hi: 36, min: 26, max: 42, note: 'Subnasal–mentón sobre la altura facial medida' },
+  symmetry: { label: L('Simetría bilateral', 'Bilateral symmetry'), unit: '/100', lo: 88, hi: 100, min: 60, max: 100, note: 'Desviación media de pares respecto al eje medio' },
 };
 
 const P = {

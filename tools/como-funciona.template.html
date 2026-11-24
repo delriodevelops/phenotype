@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+@@LANG@@
 @@MOTION@@
   <title>Cómo funciona — PHENOTYPE</title>
   <meta name="description" content="Cómo mide PHENOTYPE una cara: detección, aislamiento, el modelo y su precisión, la escala PSL y SMV, la evolución de una cara de Sub-5 a True Adam, cómo subir de tier, privacidad y preguntas frecuentes.">
@@ -14,14 +15,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@500;700;900&display=swap">
-  <link rel="stylesheet" href="css/ui.css">
-  <script type="module" src="js/app/evolve.js"></script>
+  <link rel="stylesheet" href="@@ROOT@@css/ui.css">
+  <script type="module" src="@@ROOT@@js/app/evolve.js"></script>
 </head>
 <body>
   <header class="hud">
     <a class="hud__brand" href="./"><strong>PHENOTYPE</strong><span>ESCÁNER FACIAL · PSL 1–8</span></a>
     <nav class="hud__nav" aria-label="Principal">
       <a class="btn btn--sm btn--go" href="./#analizar">Medir mi cara</a>
+      <a class="btn btn--sm btn--quiet hud__lang" href="@@ALT@@" hreflang="en" lang="en" title="Read in English">EN</a>
       <button type="button" class="btn btn--sm btn--quiet" data-motion-toggle data-label-full="Calma" data-label-reduced="Animar" title="Activar o quitar las animaciones"><span data-motion-label>Calma</span></button>
     </nav>
   </header>
@@ -69,7 +71,7 @@
 
     <!-- 03 · the evolution: one face through the seven tiers, seamlessly (js/app/evolve.js). Every tier stands on its
          own: its own picture, its own numbers, its own description. None is defined from another. -->
-    <section class="sec evo" id="caso" data-evo="data/case.json" aria-labelledby="t-caso">
+    <section class="sec evo" id="caso" data-evo="@@ROOT@@data/case.json" aria-labelledby="t-caso">
       <div class="sec__head"><h2 class="h2" id="t-caso">03 · La evolución: de Sub-5 a True Adam</h2><p class="label">Una cara · siete tiers · sin cortes</p></div>
       <p class="lede">La misma persona en los siete tiers de la escala. Arrastra la barra, usa las flechas o pulsa reproducir: la cara cambia de forma continua y los números con ella. Cada tier se mide por separado, como una cara distinta: ninguno se define a partir de otro.</p>
       <div class="evo__stage">
@@ -149,7 +151,7 @@
       <div class="faq">
         <details><summary>¿Qué foto tengo que subir?</summary><p>Frontal, a la altura de los ojos, luz difusa, expresión neutra, sin gafas ni gorra. Un selfie con el brazo estirado deforma la nariz y estrecha la cara: si puedes, que te la hagan a 1,5 m con zoom 2×.</p></details>
         <details><summary>¿Por qué mi nota cambia entre dos fotos?</summary><p>Porque la luz, el ángulo y la distancia cambian lo que ve el modelo, igual que cambian lo que ve una persona. Mide varias fotos buenas y quédate con la mediana. Si sale «medida dudosa», repite con otra foto.</p></details>
-        <details><summary>¿Cómo comparo con un amigo o hago un ranking?</summary><p>Modo Versus para dos caras (dos fotos o una foto con las dos) y modo Lote para tres o más. Las fotos que subas se van sumando, y puedes cambiar de modo sin perderlas.</p></details>
+        <details><summary>¿Cómo comparo con un amigo o hago un ranking?</summary><p>Modo Versus para dos caras (dos fotos o una foto con las dos) y modo Tier list para tres o más. Las fotos que subas se van sumando, y puedes cambiar de modo sin perderlas.</p></details>
         <details><summary>¿Cómo lo comparto en stories o en X?</summary><p>En el resultado elige Story 9:16 o X 16:9 y pulsa Compartir. En el móvil se abre el menú de compartir; en el ordenador se descarga la imagen. La tarjeta deja libre la zona que tapan los botones de Instagram.</p></details>
         <details><summary>¿Las fotos de la evolución son reales?</summary><p>Una de las siete es una foto real del autor, con su consentimiento. Las otras seis son simulaciones con IA de la misma persona. El motor midió cada una por separado, como mide cualquier foto.</p></details>
         <details><summary>¿Por qué Chad y True Adam tienen el mismo PSL?</summary><p>Porque 7.5 es el techo del motor: por encima ya no distingue. El True Adam es un ideal teórico, no un tier alcanzable.</p></details>

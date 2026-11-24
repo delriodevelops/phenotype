@@ -7,6 +7,7 @@
 // from adding them up (the model gives it), and the views say so.
 import { IDEALS } from './face.js';
 import { phi } from './score.js';
+import { L } from './i18n.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
@@ -37,16 +38,16 @@ export function reading(pair, logit, sex) {
 
 // geo: the measures that speak for the trait · pair: the phrase pair that does · sex: only read for that sex
 const TRAITS = [
-  { key: 'ojos', label: 'Ojos', geo: ['canthal_tilt_deg', 'esr'], pair: 8 }, // deep set, intense / tired, droopy
-  { key: 'pomulos', label: 'Pómulos', geo: ['fwhr', 'midface_ratio'], pair: 5 }, // lean face, high cheekbones / round face
-  { key: 'mandibula', label: 'Mandíbula', geo: ['jaw_ratio', 'chin_philtrum'], pair: 4 }, // strong defined jawline / weak jaw
-  { key: 'nariz', label: 'Nariz', geo: ['nose_ratio'] },
-  { key: 'labios', label: 'Labios', geo: ['lip_ratio'] },
-  { key: 'simetria', label: 'Simetría', geo: ['symmetry'] },
-  { key: 'piel', label: 'Piel', pair: 6 }, // clear healthy skin / acne and bad skin
-  { key: 'pelo', label: 'Pelo', pair: 14 }, // full thick hair / balding
-  { key: 'masculinidad', label: 'Masculinidad', pair: 9, sex: 'm' }, // masculine / boyish
-  { key: 'fisico', label: 'Forma física', pair: 11 }, // fit athletic / overweight
+  { key: 'ojos', label: L('Ojos', 'Eyes'), geo: ['canthal_tilt_deg', 'esr'], pair: 8 }, // deep set, intense / tired, droopy
+  { key: 'pomulos', label: L('Pómulos', 'Cheekbones'), geo: ['fwhr', 'midface_ratio'], pair: 5 }, // lean face, high cheekbones / round face
+  { key: 'mandibula', label: L('Mandíbula', 'Jaw'), geo: ['jaw_ratio', 'chin_philtrum'], pair: 4 }, // strong defined jawline / weak jaw
+  { key: 'nariz', label: L('Nariz', 'Nose'), geo: ['nose_ratio'] },
+  { key: 'labios', label: L('Labios', 'Lips'), geo: ['lip_ratio'] },
+  { key: 'simetria', label: L('Simetría', 'Symmetry'), geo: ['symmetry'] },
+  { key: 'piel', label: L('Piel', 'Skin'), pair: 6 }, // clear healthy skin / acne and bad skin
+  { key: 'pelo', label: L('Pelo', 'Hair'), pair: 14 }, // full thick hair / balding
+  { key: 'masculinidad', label: L('Masculinidad', 'Masculinity'), pair: 9, sex: 'm' }, // masculine / boyish
+  { key: 'fisico', label: L('Forma física', 'Fitness'), pair: 11 }, // fit athletic / overweight
 ];
 
 // r: one measured face (measure.js): entry.face.metrics, sex and logit (the photo on the phrase pairs)
@@ -78,17 +79,21 @@ export function duel(a, b) {
   }
   return rows;
 }
-// "ojos, mandíbula y piel"
-export const listed = (items) => { const n = items.map((t) => t.label.toLowerCase()); return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`; };
+// "ojos, mandíbula y piel" · "eyes, jaw and skin"
+export const listed = (items) => { const n = items.map((t) => t.label.toLowerCase()); return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} ${L('y', 'and')} ${n[n.length - 1]}`; };
 
 // ---------- the post: real measures against their ideal ----------
 // Each measure as a post reads it: the part of the face (so anyone follows) and the measure's own name (so it is a
 // measure, not an opinion).
-const AREA = {
+const AREA = L({
   canthal_tilt_deg: ['Ojos', 'canthal tilt'], esr: ['Ojos', 'ESR'], fwhr: ['Pómulos', 'FWHR'], midface_ratio: ['Tercio medio', 'midface ratio'],
   jaw_ratio: ['Mandíbula', 'jaw ratio'], chin_philtrum: ['Mentón', 'altura/filtrum'], nose_ratio: ['Nariz', 'alar/intercantal'],
   lip_ratio: ['Labios', 'inferior/superior'], third_lower: ['Tercio inferior', ''], symmetry: ['Simetría', ''],
-};
+}, {
+  canthal_tilt_deg: ['Eyes', 'canthal tilt'], esr: ['Eyes', 'ESR'], fwhr: ['Cheekbones', 'FWHR'], midface_ratio: ['Midface', 'midface ratio'],
+  jaw_ratio: ['Jaw', 'jaw ratio'], chin_philtrum: ['Chin', 'chin/philtrum'], nose_ratio: ['Nose', 'alar/intercanthal'],
+  lip_ratio: ['Lips', 'lower/upper'], third_lower: ['Lower third', ''], symmetry: ['Symmetry', ''],
+});
 const val = (k, v) => k === 'canthal_tilt_deg' ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}°` : k === 'symmetry' ? `${Math.round(v)}/100` : k === 'third_lower' ? `${v.toFixed(0)} %` : v.toFixed(2);
 const idealText = (k) => { const i = IDEALS[k]; return i.hi >= i.max ? `${i.lo}+` : `${i.lo}–${i.hi}${i.unit === '°' ? '°' : i.unit === '%' ? ' %' : ''}`; };
 // "Pómulos: FWHR 1.71 (ideal 1.85–2.05)" · with `vs`, the other face's value too: "FWHR 1.94 vs 1.71"

@@ -4,6 +4,7 @@
 // the face changes shape continuously, it never cross-fades. The rail under it is the only control: drag it, use the
 // arrow keys, press a tier or play it through. The numbers follow the face; each tier is described on its own.
 import { makeBust } from './censor.js';
+import { asset } from './i18n.js';
 
 const VS = `#version 300 es
 in vec2 aPos; in vec2 aUvA; in vec2 aUvB;
@@ -25,7 +26,7 @@ const reduced = document.documentElement.dataset.motion === 'reduced';
 async function loadStages(S) {
   const out = [];
   for (const s of S) {
-    const bmp = await createImageBitmap(await (await fetch(s.src)).blob());
+    const bmp = await createImageBitmap(await (await fetch(asset(s.src))).blob());
     const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0);
     const bust = makeBust(c, s.points.map(([x, y]) => ({ x: x * c.width, y: y * c.height })));
     const uv = new Float32Array(bust.lm.length * 2);
@@ -106,7 +107,7 @@ async function init(root) {
       out.tier.textContent = S[near].tierName; out.kind.textContent = notes[near].kind; out.note.textContent = notes[near].text;
       ticks.forEach((b2, j) => b2.setAttribute('aria-current', String(j === near)));
       range.setAttribute('aria-valuetext', `${S[near].tierName}, PSL ${S[near].psl.toFixed(1)}`);
-      if (!draw && poster) poster.src = S[near].src;
+      if (!draw && poster) poster.src = asset(S[near].src);
     }
     root.style.setProperty('--evo', (x / last).toFixed(4));
     draw?.(x);

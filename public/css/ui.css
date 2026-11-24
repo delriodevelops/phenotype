@@ -51,6 +51,7 @@ button, input, select { font: inherit; color: inherit; }
 .hud__brand strong { font: 500 .84rem/1 var(--font-mono); letter-spacing: .24em; }
 .hud__brand span { font: 400 .66rem/1 var(--font-mono); color: var(--dim); letter-spacing: .08em; }
 .hud__nav { display: flex; align-items: center; gap: 8px; }
+html[lang="en"] .view.is-over .view__frame::after { content: "DROP THE PHOTO"; }
 .hud .btn--sm { white-space: nowrap; }
 
 /* ---------- buttons: [ BRACKETED ] ---------- */
@@ -224,8 +225,8 @@ fieldset.field { border: 0; margin: 0; }
 .rank__pos { font: 500 1.1rem/1 var(--font-display); color: var(--dim); }
 .rank li:first-child .rank__pos { color: var(--accent); }
 .rank__face { width: 40px; aspect-ratio: 5 / 7; object-fit: cover; border: 1px solid var(--line); }
-.rank__who { font: 400 .78rem/1.3 var(--font-mono); color: var(--muted); }
-.rank__who b { display: block; font: 500 1rem/1.2 var(--font-display); color: var(--fg); }
+.rank__who { font: 400 .78rem/1.3 var(--font-mono); color: var(--muted); min-width: 0; }
+.rank__who b { display: block; font: 500 1rem/1.2 var(--font-display); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank__psl { font: 500 1.3rem/1 var(--font-display); }
 
 /* ---------- the breakdown: every face trait by trait (versus and tier list) ---------- */
@@ -240,6 +241,7 @@ fieldset.field { border: 0; margin: 0; }
 .duel__who p { display: grid; gap: 4px; min-width: 0; }
 .duel__who b { font: 500 1.05rem/1.1 var(--font-display); }
 .duel__who.is-win b { color: var(--accent); }
+.duel__who .duel__name { font: 500 .78rem/1.2 var(--font-mono); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .duel__who span { font: 400 .72rem/1.3 var(--font-mono); color: var(--muted); }
 .duel__vs { font: 500 .72rem/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
 .duel__rows { display: grid; border-top: 1px solid var(--line); }

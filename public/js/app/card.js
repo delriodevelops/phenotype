@@ -21,6 +21,7 @@ import { placeBust, placeText, textSample, dust, compose, concat, crowd, shares 
 import { TIER_CUTS, tierNames } from './score.js';
 import { IDEALS } from './face.js';
 import { closeness } from './breakdown.js';
+import { L as txt, LOCALE } from './i18n.js';
 
 export const SIZES = { story: [1080, 1920], x: [1200, 675] };
 const C = { ink: '#05070a', paper: '#d7dde5', acid: '#c6ff3d', red: '#ff3b2f', dim: 'rgba(215,221,229,.55)', faint: 'rgba(215,221,229,.3)', line: 'rgba(215,221,229,.16)' };
@@ -85,14 +86,14 @@ const one = (v) => Math.min(v, 8).toFixed(1);
 // percentile → the brag: "TOP 7 %" from the median up, "SUPERA AL 26 %" under it
 export function topText(pct) {
   if (!Number.isFinite(pct)) return null;
-  if (pct < 50) return ['SUPERA AL', `${Math.round(pct)} %`];
+  if (pct < 50) return [txt('SUPERA AL', 'BEATS'), `${Math.round(pct)} %`];
   const top = Math.max(0.1, 100 - pct);
   return ['TOP', `${top < 1 ? top.toFixed(1) : Math.round(top)} %`];
 }
 // how hard a versus was won, from the PSL gap
 export function verdictOf(diff) {
   const d = Math.abs(diff);
-  return d < 0.15 ? 'EMPATE TÉCNICO' : d < 0.5 ? 'POR LA MÍNIMA' : d < 1.5 ? 'MOGGED' : d < 2.5 ? 'MOG BRUTAL' : 'MOG HISTÓRICO';
+  return d < 0.15 ? txt('EMPATE TÉCNICO', 'TOO CLOSE TO CALL') : d < 0.5 ? txt('POR LA MÍNIMA', 'BY A HAIR') : d < 1.5 ? 'MOGGED' : d < 2.5 ? txt('MOG BRUTAL', 'BRUTAL MOG') : txt('MOG HISTÓRICO', 'HISTORIC MOG');
 }
 
 // ---------- drawing helpers ----------
@@ -111,6 +112,14 @@ function fit(ctx, text, maxW, px, weight, fam, min = 16) {
   let s = px; ctx.font = font(weight, s, fam);
   while (ctx.measureText(text).width > maxW && s > min) { s -= 2; ctx.font = font(weight, s, fam); }
   return s;
+}
+// the name of a face, cut to its width with an ellipsis
+function clip(ctx, text, maxW) {
+  const t = String(text || '').toUpperCase();
+  if (ctx.measureText(t).width <= maxW) return t;
+  let k = t.length;
+  while (k > 1 && ctx.measureText(`${t.slice(0, k)}…`).width > maxW) k--;
+  return `${t.slice(0, k).trimEnd()}…`;
 }
 export function ground(ctx, W, H, cx = W / 2, cy = H * 0.42) {
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
@@ -145,7 +154,7 @@ function ladder(ctx, x, y, w, h, names, at, a = 1) {
   ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 // the call to action: the one solid block of signal colour on the card
-function ctaBar(ctx, x, y, w, h, a = 1, ask = '¿Y TÚ?') {
+function ctaBar(ctx, x, y, w, h, a = 1, ask = txt('¿Y TÚ?', 'AND YOU?')) {
   if (a <= 0) return;
   ctx.globalAlpha = a; ctx.fillStyle = C.acid; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = C.ink; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
@@ -160,7 +169,7 @@ function ctaBar(ctx, x, y, w, h, a = 1, ask = '¿Y TÚ?') {
 function smallPrint(ctx, W, a) {
   if (a <= 0) return;
   ctx.globalAlpha = a * 0.6; ctx.fillStyle = C.dim; ctx.font = font(400, 19, F.m);
-  tracked(ctx, 'ESTIMACIÓN CON IA · SE MIDE EN EL NAVEGADOR · LA FOTO NO SE SUBE', W / 2, 1752, 1.5, 'center');
+  tracked(ctx, txt('ESTIMACIÓN CON IA · SE MIDE EN EL NAVEGADOR · LA FOTO NO SE SUBE', 'AI ESTIMATE · MEASURED IN THE BROWSER · THE PHOTO IS NEVER UPLOADED'), W / 2, 1752, 1.5, 'center');
   ctx.globalAlpha = 1;
 }
 // The camera: a hit pushes the picture in for an instant and lets go. hits: [[second, amount]]. At rest the scale
@@ -176,7 +185,7 @@ function timecode(ctx, W, H, s, T, n) {
   if (a <= 0) return;
   ctx.globalAlpha = a * 0.55; ctx.fillStyle = C.dim; ctx.font = font(500, 18, F.m);
   tracked(ctx, `T+${s.toFixed(2).padStart(5, '0')}`, 72, H - 72, 2);
-  if (n) tracked(ctx, `${n.toLocaleString('es-ES')} PTS`, W - 72, H - 72, 2, 'right');
+  if (n) tracked(ctx, `${n.toLocaleString(LOCALE)} PTS`, W - 72, H - 72, 2, 'right');
   ctx.globalAlpha = 1;
 }
 export function scanLine(ctx, x, y, w, a = 1) {
@@ -236,7 +245,7 @@ export function ghost(ctx, an, r, a) {
 }
 export function cloud(ctx, field, W, H, o) {
   if (!field || !field.draw({ w: W, h: H, ...o })) return false;
-  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.drawImage(field.canvas, 0, 0);
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.drawImage(field.canvas, 0, 0, W, H);
   ctx.globalCompositeOperation = 'source-over';
   return true;
 }
@@ -264,12 +273,12 @@ const GAUGES = {
   fwhr: { label: 'FWHR', lines: (P) => [[{ x: P(234).x, y: P(9).y }, { x: P(454).x, y: P(9).y }, { x: P(454).x, y: P(0).y }, { x: P(234).x, y: P(0).y }, { x: P(234).x, y: P(9).y }]] },
   esr: { label: 'ESR', lines: (P) => [[P(468), P(473)], [P(234), P(454)]] },
   midface_ratio: { label: 'Midface', main: 2, lines: (P) => { const m = mid(P(468), P(473)); return [[P(468), P(473)], [m, { x: m.x, y: P(0).y }]]; } },
-  jaw_ratio: { label: 'Mandíbula', lines: (P) => [[P(172), P(397)], [P(234), P(454)]] },
-  chin_philtrum: { label: 'Mentón', lines: (P) => [[P(17), P(152)], [P(2), P(0)]] },
-  nose_ratio: { label: 'Nariz', lines: (P) => [[P(129), P(358)], [P(133), P(362)]] },
-  lip_ratio: { label: 'Labios', main: 3, lines: (P) => [[P(0), P(13)], [P(14), P(17)], [P(61), P(291)]] },
-  third_lower: { label: 'Tercio inf.', lines: (P) => [[P(2), P(152)], [{ x: P(172).x, y: P(2).y }, { x: P(397).x, y: P(2).y }], [{ x: P(172).x, y: P(152).y }, { x: P(397).x, y: P(152).y }]] },
-  symmetry: { label: 'Simetría', lines: (P) => [[P(10), P(152)], [P(33), P(263)], [P(61), P(291)], [P(172), P(397)]] },
+  jaw_ratio: { label: txt('Mandíbula', 'Jaw'), lines: (P) => [[P(172), P(397)], [P(234), P(454)]] },
+  chin_philtrum: { label: txt('Mentón', 'Chin'), lines: (P) => [[P(17), P(152)], [P(2), P(0)]] },
+  nose_ratio: { label: txt('Nariz', 'Nose'), lines: (P) => [[P(129), P(358)], [P(133), P(362)]] },
+  lip_ratio: { label: txt('Labios', 'Lips'), main: 3, lines: (P) => [[P(0), P(13)], [P(14), P(17)], [P(61), P(291)]] },
+  third_lower: { label: txt('Tercio inf.', 'Lower third'), lines: (P) => [[P(2), P(152)], [{ x: P(172).x, y: P(2).y }, { x: P(397).x, y: P(2).y }], [{ x: P(172).x, y: P(152).y }, { x: P(397).x, y: P(152).y }]] },
+  symmetry: { label: txt('Simetría', 'Symmetry'), lines: (P) => [[P(10), P(152)], [P(33), P(263)], [P(61), P(291)], [P(172), P(397)]] },
 };
 function gaugeOf(lm, key) {
   const G = GAUGES[key];
@@ -364,10 +373,11 @@ export function cardScene(field, fmt, d) {
   const stopY = L.bust.y + L.bust.h * COLLAR, fadeY = L.bust.y + L.bust.h * (COLLAR - 0.07);
   // this face's measures, each with the lines it is made of
   const meas = (d.stats || []).map((st) => ({ ...st, g: gaugeOf(an.lm, st.key) })).filter((st) => st.g)
-    .map((st) => ({ ...st, label: st.g.label.toUpperCase(), value: fmtMeasure(st.key, st.v), sub: st.ok ? 'EN SU IDEAL' : `IDEAL ${idealText(st.key)}` }));
+    .map((st) => ({ ...st, label: st.g.label.toUpperCase(), value: fmtMeasure(st.key, st.v), sub: st.ok ? txt('EN SU IDEAL', 'IN ITS IDEAL') : `IDEAL ${idealText(st.key)}` }));
   // how far the next tier is
   const gap = ti < 6 ? TIER_CUTS[ti] - d.psl : 0;
-  const next = ti === 6 ? 'TECHO DE LA ESCALA' : gap < 0.05 ? `AL BORDE DE ${names[ti + 1].toUpperCase()}` : `A ${gap.toFixed(1)} DE ${names[ti + 1].toUpperCase()}`;
+  const up = ti < 6 ? names[ti + 1].toUpperCase() : '';
+  const next = ti === 6 ? txt('TECHO DE LA ESCALA', 'TOP OF THE SCALE') : gap < 0.05 ? txt(`AL BORDE DE ${up}`, `ON THE EDGE OF ${up}`) : txt(`A ${gap.toFixed(1)} DE ${up}`, `${gap.toFixed(1)} FROM ${up}`);
   if (field) {
     const acid = charge(d.psl), [n1, n2, n3] = shares(N, [62, 27, 11]);
     field.put(0, placeBust(an.sample(N), L.hero, { acid: NEUTRAL }));
@@ -449,12 +459,12 @@ export function cardScene(field, fmt, d) {
         ctx.globalAlpha = 1; ctx.textAlign = 'left';
       }
       // ---- type over the cloud ----
-      header(ctx, L.pad, W - L.pad, L.headY, `ESPÉCIMEN ${d.id}`, !story);
+      header(ctx, L.pad, W - L.pad, L.headY, `${txt('ESPÉCIMEN', 'SPECIMEN')} ${d.id}`, !story);
       // while it is being read: what the instrument is doing
       const busy = seg(s, 0.15, 0.5) * (1 - seg(s, tB - 0.15, tB + 0.05));
       if (busy > 0) {
         ctx.globalAlpha = busy; ctx.fillStyle = C.acid; ctx.font = font(500, story ? 24 : 16, F.m);
-        const doing = p0 < 1 ? `ADQUIRIENDO · ${Math.round(478 * io(p0))} PUNTOS` : mi >= 0 ? `MIDIENDO · ${meas[mi].label} · ${mi + 1} / ${meas.length}` : 'MIDIENDO';
+        const doing = p0 < 1 ? `${txt('ADQUIRIENDO', 'ACQUIRING')} · ${Math.round(478 * io(p0))} ${txt('PUNTOS', 'POINTS')}` : mi >= 0 ? `${txt('MIDIENDO', 'MEASURING')} · ${meas[mi].label} · ${mi + 1} / ${meas.length}` : txt('MIDIENDO', 'MEASURING');
         tracked(ctx, doing, W / 2, story ? L.hero.y - 34 : H - 18, 2, 'center');
         ctx.globalAlpha = 1;
       }
@@ -480,7 +490,7 @@ export function cardScene(field, fmt, d) {
           ctx.save(); ctx.beginPath(); ctx.rect(0, 0, gx, H); ctx.clip(); ctx.globalAlpha = popA * 0.5; pile(); ctx.restore();
         }
         ctx.globalAlpha = popA * 0.8; ctx.fillStyle = C.dim; ctx.font = font(500, story ? 22 : 14, F.m);
-        tracked(ctx, `DE CADA CIEN ${d.sex === 'f' ? 'MUJERES' : 'HOMBRES'} · ESCALA PSL`, W / 2, popTop - (story ? 190 : 96), 3, 'center');
+        tracked(ctx, txt(`DE CADA CIEN ${d.sex === 'f' ? 'MUJERES' : 'HOMBRES'} · ESCALA PSL`, `OUT OF A HUNDRED ${d.sex === 'f' ? 'WOMEN' : 'MEN'} · PSL SCALE`), W / 2, popTop - (story ? 190 : 96), 3, 'center');
         ladder(ctx, P.x0, P.base + (story ? 22 : 12), P.x1 - P.x0, P.lad, names, at, popA);
         const k = seg(pB, 0.6, 1) * popA;
         if (k > 0) {
@@ -501,7 +511,7 @@ export function cardScene(field, fmt, d) {
         ctx.globalAlpha = seg(s, tV - 0.05, tV + 0.05); ctx.fillStyle = C.acid; ctx.font = font(900, ts, F.d); ctx.textAlign = 'left'; ctx.fillText(decode(tier, tierP, tick), x, y);
         const lab = seg(s, tV, tV + 0.25) * (1 - seg(p4, 0, 0.3));
         if (lab > 0) {
-          ctx.globalAlpha = lab; ctx.fillStyle = C.dim; ctx.font = font(500, story ? 28 : 18, F.m); tracked(ctx, `PSL · ESCALA 1–8 · ${d.id}`, W / 2, bigY - (story ? 44 : 20), 3, 'center');
+          ctx.globalAlpha = lab; ctx.fillStyle = C.dim; ctx.font = font(500, story ? 28 : 18, F.m); tracked(ctx, `PSL · ${txt('ESCALA', 'SCALE')} 1–8 · ${d.id}`, W / 2, bigY - (story ? 44 : 20), 3, 'center');
           // how far the next tier is: the number is this face's, and so is what it is short of
           ctx.globalAlpha = lab * seg(s, tV + 0.4, tV + 0.65); ctx.fillStyle = C.paper; ctx.font = font(500, story ? 26 : 17, F.m);
           tracked(ctx, next, W / 2, bigY + bigH + ts * 0.98 + (story ? 60 : 26) + (story ? 62 : 34), 3, 'center');
@@ -553,7 +563,7 @@ function tape(ctx, rows, cx, y, step, px, maxW, p) {
   }
   const xl = cx - lw / 2 - gap, xr = cx + lw / 2 + gap;
   ctx.globalAlpha = seg(p, 0, 0.35) * 0.85; ctx.fillStyle = C.dim; ctx.font = font(500, Math.round(size * 0.6), F.m);
-  tracked(ctx, 'RASGO A RASGO', cx, y, 2, 'center');
+  tracked(ctx, txt('RASGO A RASGO', 'TRAIT BY TRAIT'), cx, y, 2, 'center');
   ctx.font = font(500, size, F.m);
   rows.forEach((r, i) => {
     const a = seg(p, 0.1 + i * 0.12, 0.5 + i * 0.12), yy = y + (i + 1) * step + (1 - out(a)) * 8;
@@ -568,7 +578,7 @@ function tape(ctx, rows, cx, y, step, px, maxW, p) {
 // what a face stands out for: on one line, or one trait per line (stack)
 function standout(ctx, names, x, y, align, px, maxW, a, stack = false) {
   if (a <= 0 || !names || !names.length) return;
-  ctx.globalAlpha = a; ctx.fillStyle = C.dim; ctx.font = font(500, Math.max(11, Math.round(px * 0.64)), F.m); tracked(ctx, 'DESTACA EN', x, y, 2, align);
+  ctx.globalAlpha = a; ctx.fillStyle = C.dim; ctx.font = font(500, Math.max(11, Math.round(px * 0.64)), F.m); tracked(ctx, txt('DESTACA EN', 'STANDS OUT FOR'), x, y, 2, align);
   ctx.fillStyle = C.paper; ctx.textAlign = align;
   const up = names.map((t) => t.toUpperCase());
   (stack ? up : [up.join(' · ')]).forEach((t, i) => { fit(ctx, t, maxW, px, 500, F.m, 11); ctx.fillText(t, x, y + px * 1.32 * (i + 1)); });
@@ -666,6 +676,16 @@ export function versusScene(field, fmt, a, b, winner, id = '', rows = []) {
         }
         ctx.globalAlpha = 1; ctx.textAlign = 'left';
       });
+      // whose face is whose: its name over each side, from the moment both faces are there
+      const nameA = seg(real, 0.6, 0.9);
+      if (nameA > 0) sides.forEach((sd, i) => {
+        if (!sd.name) return;
+        ctx.globalAlpha = nameA * (lost(i) ? 1 - 0.35 * io(seg(s, 2.3, 3.4)) : 1); ctx.fillStyle = winner === i && s >= 2.9 ? C.acid : C.paper;
+        ctx.font = font(500, story ? 26 : 16, F.m);
+        const nm = clip(ctx, sd.name, story ? 300 : 400);
+        if (story) tracked(ctx, nm, NX[i], 1290, 2, i ? 'right' : 'left'); else tracked(ctx, nm, i ? W - pad : pad, H - 152, 2, i ? 'right' : 'left');
+        ctx.globalAlpha = 1;
+      });
       // the middle: VS, then the verdict slams over it
       const cx = W / 2, vy = story ? 700 : 300, by = story ? y1 + 12 : 300, slam = seg(s, 2.45, 2.8), vs = seg(real, 0.6, 0.9) * (1 - seg(s, 2.35, 2.55));
       // trait by trait: its name in the middle, a note on each side counting up, and the tally of who has taken what
@@ -677,7 +697,7 @@ export function versusScene(field, fmt, a, b, winner, id = '', rows = []) {
         [0, 1].forEach((i) => { for (let k = 0; k < took(i); k++) { ctx.globalAlpha = all; ctx.fillStyle = C.acid; ctx.fillRect(i ? cx + 12 + k * (sq + gapP) : cx - 12 - sq - k * (sq + gapP), py, sq, sq); } });
         if (round) {
           const count = out(seg(rq, 0.08, 0.55)), name = round.label.toUpperCase();
-          ctx.globalAlpha = env * 0.9; ctx.fillStyle = C.dim; ctx.font = font(500, story ? 22 : 13, F.m); tracked(ctx, `RASGO ${ri + 1} / ${rounds.length}`, cx, ry - (story ? 76 : 40), 3, 'center');
+          ctx.globalAlpha = env * 0.9; ctx.fillStyle = C.dim; ctx.font = font(500, story ? 22 : 13, F.m); tracked(ctx, `${txt('RASGO', 'TRAIT')} ${ri + 1} / ${rounds.length}`, cx, ry - (story ? 76 : 40), 3, 'center');
           ctx.globalAlpha = env; ctx.fillStyle = C.paper; fit(ctx, name, story ? 430 : 210, story ? 58 : 30, 900, F.d, 14); ctx.textAlign = 'center'; ctx.fillText(name, cx, ry);
           [round.a, round.b].forEach((v, i) => {
             ctx.globalAlpha = env * (round.side === 1 - i ? 1 - 0.55 * called : 1); ctx.fillStyle = round.side === i && called > 0.5 ? C.acid : C.paper;
@@ -699,14 +719,14 @@ export function versusScene(field, fmt, a, b, winner, id = '', rows = []) {
         const sub = seg(s, 2.9, 3.3);
         if (sub > 0 && winner != null && !shown.length) { // no breakdown to show: say the result in words
           ctx.globalAlpha = sub; ctx.fillStyle = C.paper; ctx.font = font(500, story ? 24 : 16, F.m);
-          tracked(ctx, `${sides[winner].tier.toUpperCase()} GANA POR ${diff.toFixed(1)} PSL`, cx, story ? 1562 : by + 73, 2, 'center'); ctx.globalAlpha = 1;
+          tracked(ctx, `${sides[winner].tier.toUpperCase()} ${txt('GANA POR', 'WINS BY')} ${diff.toFixed(1)} PSL`, cx, story ? 1562 : by + 73, 2, 'center'); ctx.globalAlpha = 1;
         }
       }
       // the tale of the tape: between the two numbers in a story, under the verdict in 16:9
       const tp = seg(s, 4.2, 5.25);
       if (story) tape(ctx, shown, cx, 1310, 40, 28, 376, tp); else tape(ctx, shown, cx, by + 84, 26, 18, 300, tp);
-      if (story) ctaBar(ctx, pad, 1612 + (1 - end) * 22, W - pad * 2, 58, endA, '¿A QUIÉN GANAS TÚ?');
-      else if (endA > 0) { ctx.globalAlpha = endA; ctx.fillStyle = C.acid; ctx.font = font(500, 17, F.m); tracked(ctx, `¿A QUIÉN GANAS TÚ? → ${SITE}`, cx, H - 22, 1, 'center'); ctx.globalAlpha = 1; }
+      if (story) ctaBar(ctx, pad, 1612 + (1 - end) * 22, W - pad * 2, 58, endA, txt('¿A QUIÉN GANAS TÚ?', 'WHO DO YOU BEAT?'));
+      else if (endA > 0) { ctx.globalAlpha = endA; ctx.fillStyle = C.acid; ctx.font = font(500, 17, F.m); tracked(ctx, `${txt('¿A QUIÉN GANAS TÚ?', 'WHO DO YOU BEAT?')} → ${SITE}`, cx, H - 22, 1, 'center'); ctx.globalAlpha = 1; }
       if (story) timecode(ctx, W, H, real, T, N);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     },
@@ -714,6 +734,12 @@ export function versusScene(field, fmt, a, b, winner, id = '', rows = []) {
 }
 
 // ---------- tier list (three faces or more) ----------
+// a face's name in a strip along the top of its cell
+function cellName(ctx, name, x, y, w, ph, first) {
+  ctx.fillStyle = 'rgba(5,7,10,.82)'; ctx.fillRect(x, y, w, ph);
+  ctx.fillStyle = first ? C.acid : C.paper; ctx.font = font(500, Math.round(ph * 0.6), F.m); ctx.textAlign = 'center';
+  ctx.fillText(clip(ctx, name, w - 6), x + w / 2, y + ph * 0.72); ctx.textAlign = 'left';
+}
 // rows: [{ bust, psl, tier, sex, n, best?: { key, label, score }, stat?: a pickMeasures() entry }] in any order (n: the
 // order they were chosen in, which is how they stand on the stage). The format everyone already knows how to read:
 // seven rows, best on top, every face in the row it earned.
@@ -792,7 +818,7 @@ export function rankScene(field, fmt, rows, id = '') {
       camera(ctx, W, H, t >= 1 ? 1 : 1 + 0.012 * busy + punch(s, hits));
       const headA = seg(s, 0.15, 0.7);
       header(ctx, pad, W - pad, story ? 118 : 50, `TIER LIST ${id}`, !story);
-      const count = s >= tL ? `${n} CARAS · ESCALA PSL` : reading ? `ANALIZANDO · ${ev.get(reading).i + 1} / ${n}` : `${n} CARAS · EN COLA`;
+      const count = s >= tL ? txt(`${n} CARAS · ESCALA PSL`, `${n} FACES · PSL SCALE`) : reading ? `${txt('ANALIZANDO', 'ANALYSING')} · ${ev.get(reading).i + 1} / ${n}` : txt(`${n} CARAS · EN COLA`, `${n} FACES · QUEUED`);
       if (!story) {
         ctx.save(); ctx.globalAlpha = 0.07 * headA * (1 - busy); ctx.fillStyle = C.paper; ctx.textAlign = 'right'; ctx.font = font(900, 150, F.d);
         ctx.fillText('TIER', W - pad, H / 2 - 6); ctx.fillText('LIST', W - pad, H / 2 + 132); ctx.restore();
@@ -841,7 +867,7 @@ export function rankScene(field, fmt, rows, id = '') {
           }) && ok;
         });
         else ok = field.draw({ w: W, h: H, from: 3, to: 4, mix: frontAt(lineY, H), delay: FRONT, sweep: 1, sweepDir: [0, 1], sweepNoise: FRONT_NOISE, spread: 0, arc: 0, time: s, size, gain: 0.78 });
-        if (ok) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(field.canvas, 0, 0); ctx.globalCompositeOperation = 'source-over'; }
+        if (ok) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(field.canvas, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
       } else if (s < tL) { // no WebGL: the photographs make the trip
         sorted.forEach((r, f) => {
           const [from, to, m0] = pose(r, s, f), m = io(m0), a = place[from](r), b = place[to](r), c = cell.get(r);
@@ -860,11 +886,12 @@ export function rankScene(field, fmt, rows, id = '') {
         if (g) {
           gauge(ctx, g, bay, seg(h, 0.05, 0.45), A * lerp(1, 0.3, seg(h, 0.6, 0.75)));
           const side = story ? 'r' : 'l', done = h > 0.45;
-          callout(ctx, edge(r.bust.lm, g.y, side, bay), story ? W - 44 : bay.x - 120, g.label.toUpperCase(), fmtMeasure(r.stat.key, r.stat.v * out(seg(h, 0.08, 0.45))), r.stat.ok && done, A * seg(h, 0.05, 0.15), done ? (r.stat.ok ? 'EN SU IDEAL' : `IDEAL ${idealText(r.stat.key)}`) : '');
+          callout(ctx, edge(r.bust.lm, g.y, side, bay), story ? W - 44 : bay.x - 120, g.label.toUpperCase(), fmtMeasure(r.stat.key, r.stat.v * out(seg(h, 0.08, 0.45))), r.stat.ok && done, A * seg(h, 0.05, 0.15), done ? (r.stat.ok ? txt('EN SU IDEAL', 'IN ITS IDEAL') : `IDEAL ${idealText(r.stat.key)}`) : '');
         }
+        if (r.name) { ctx.globalAlpha = A; ctx.fillStyle = C.paper; ctx.font = font(500, story ? 26 : 16, F.m); tracked(ctx, clip(ctx, r.name, bay.w - 20), bx, story ? bay.y - 14 : bay.y - 8, 2, 'center'); }
         if (r.best) {
           ctx.globalAlpha = A * seg(h, 0.45, 0.6); ctx.fillStyle = C.paper; ctx.font = font(500, story ? 26 : 15, F.m);
-          tracked(ctx, `DESTACA EN ${r.best.label.toUpperCase()} · ${r.best.score.toFixed(1)}`, bx, story ? 1356 : bay.y + bay.h - 104, story ? 3 : 2, 'center');
+          tracked(ctx, `${txt('DESTACA EN', 'STANDS OUT FOR')} ${r.best.label.toUpperCase()} · ${r.best.score.toFixed(1)}`, bx, story ? 1356 : bay.y + bay.h - 104, story ? 3 : 2, 'center');
         }
         // the PSL, and the row it stands on as it climbs
         const now = 1 + (r.psl - 1) * (1 - (1 - seg(h, 0.12, 1)) ** 3), k = rowOf(locked ? ti : tierIndex(now)), cl = seg(h, 0.12, 0.2);
@@ -897,11 +924,12 @@ export function rankScene(field, fmt, rows, id = '') {
         const ph = story ? 30 : 22; ctx.fillStyle = first ? C.acid : 'rgba(5,7,10,.82)'; ctx.fillRect(c.x, c.y + c.h - ph, c.w, ph);
         ctx.fillStyle = first ? C.ink : C.paper; ctx.font = font(500, story ? 20 : 15, F.m); ctx.textAlign = 'center';
         ctx.fillText(one(r.psl), c.x + c.w / 2, c.y + c.h - (story ? 8 : 6)); ctx.textAlign = 'left';
+        if (r.name) cellName(ctx, r.name, c.x, c.y, c.w, story ? 22 : 16, first);
         ctx.globalAlpha = 1;
       });
       const endA = seg(s, tE - 0.1, tE + 0.4);
-      if (story) ctaBar(ctx, pad, 1612 + (1 - out(endA)) * 22, W - pad * 2, 58, endA, '¿EN QUÉ FILA CAES?');
-      else if (endA > 0) { ctx.globalAlpha = endA; ctx.fillStyle = C.acid; ctx.font = font(500, 17, F.m); tracked(ctx, `¿EN QUÉ FILA CAES TÚ? → ${SITE}`, W / 2, H - 16, 1, 'center'); ctx.globalAlpha = 1; }
+      if (story) ctaBar(ctx, pad, 1612 + (1 - out(endA)) * 22, W - pad * 2, 58, endA, txt('¿EN QUÉ FILA CAES?', 'WHICH ROW ARE YOU?'));
+      else if (endA > 0) { ctx.globalAlpha = endA; ctx.fillStyle = C.acid; ctx.font = font(500, 17, F.m); tracked(ctx, `${txt('¿EN QUÉ FILA CAES TÚ?', 'WHICH ROW DO YOU LAND IN?')} → ${SITE}`, W / 2, H - 16, 1, 'center'); ctx.globalAlpha = 1; }
       if (story) timecode(ctx, W, H, s, T, N);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     },
@@ -927,8 +955,8 @@ export function rankScene(field, fmt, rows, id = '') {
         const k = i - n, ti = shown[k], g = unfolded(ti), from = cell.get(groups[ti][per - 1]), dim = seg(p, 0, 0.35);
         ctx.globalAlpha = 0.92 * dim; ctx.fillStyle = C.ink; ctx.fillRect(pad + lw + 6, top - 12, W - pad - lw - 6, bottom - top + 24);
         ctx.globalAlpha = dim; ctx.strokeStyle = C.acid; ctx.lineWidth = story ? 5 : 3; ctx.strokeRect(pad - 4, top + k * rh - 4, lw + 8, bh + 8);
-        ctx.fillStyle = C.acid; ctx.font = font(500, story ? 22 : 14, F.m); tracked(ctx, `${names[ti].toUpperCase()} · ${g.length} CARAS · PULSA UNA`, pad + lw + 16, top + (story ? 26 : 16), 2);
-        ctx.fillStyle = C.dim; tracked(ctx, 'CERRAR ×', W - pad, top + (story ? 26 : 16), 2, 'right');
+        ctx.fillStyle = C.acid; ctx.font = font(500, story ? 22 : 14, F.m); tracked(ctx, `${names[ti].toUpperCase()} · ${g.length} ${txt('CARAS · PULSA UNA', 'FACES · TAP ONE')}`, pad + lw + 16, top + (story ? 26 : 16), 2);
+        ctx.fillStyle = C.dim; tracked(ctx, txt('CERRAR ×', 'CLOSE ×'), W - pad, top + (story ? 26 : 16), 2, 'right');
         g.forEach((q, j) => {
           const a = out(seg(p, 0.1 + (0.45 * j) / g.length, 0.55 + (0.45 * j) / g.length)), first = sorted[0] === q.r;
           if (a <= 0) return;
@@ -938,6 +966,7 @@ export function rankScene(field, fmt, rows, id = '') {
           ctx.strokeStyle = first ? C.acid : C.faint; ctx.lineWidth = first ? 3 : 1.5; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
           ctx.fillStyle = first ? C.acid : 'rgba(5,7,10,.82)'; ctx.fillRect(x, y + h - ph, w, ph);
           ctx.fillStyle = first ? C.ink : C.paper; ctx.font = font(500, ph * 0.66, F.m); ctx.textAlign = 'center'; ctx.fillText(one(q.r.psl), x + w / 2, y + h - ph * 0.27); ctx.textAlign = 'left';
+          if (q.r.name) cellName(ctx, q.r.name, x, y, w, ph, first);
         });
         ctx.globalAlpha = 1;
         return;
@@ -949,17 +978,17 @@ export function rankScene(field, fmt, rows, id = '') {
       if (sc > 0) photoIn(ctx, r.bust.cut, bay, { bottom: lineY });
       if (field && field.alive) {
         if (sc > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, lineY, W, H - lineY); ctx.clip(); ghost(ctx, r.bust, bay, 0.12); ctx.restore(); }
-        if (field.draw({ w: W, h: H, from: 3, to: 2, first: f * pts, n: pts, mix: io(fly), delay: 0.5, spread: 44, arc: 0.3, time: p * 2, drift: 0.6, size, gain: 0.95 * seg(p, 0, 0.08), scan: sc > 0 ? { y: lineY, cut: -1, width: 34, strength: 1 } : null })) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(field.canvas, 0, 0); ctx.globalCompositeOperation = 'source-over'; }
+        if (field.draw({ w: W, h: H, from: 3, to: 2, first: f * pts, n: pts, mix: io(fly), delay: 0.5, spread: 44, arc: 0.3, time: p * 2, drift: 0.6, size, gain: 0.95 * seg(p, 0, 0.08), scan: sc > 0 ? { y: lineY, cut: -1, width: 34, strength: 1 } : null })) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(field.canvas, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
       } else if (fly < 1) { const m = io(fly); ctx.drawImage(r.bust.cut, lerp(c.x, bay.x, m), lerp(c.y, bay.y, m), lerp(c.w, bay.w, m), lerp(c.h, bay.h, m)); } else if (sc <= 0) photoIn(ctx, r.bust.cut, bay, {});
       scanLine(ctx, bay.x, lineY, bay.w, sc > 0 && sc < 1 ? 1 : 0);
       if (A <= 0) return;
       // whose reading this is, and the way back
       const px = story ? bay.x : pad + lw + 36, hy = story ? bay.y - 12 : 122;
-      ctx.globalAlpha = A; ctx.fillStyle = C.acid; ctx.font = font(500, story ? 22 : 14, F.m); tracked(ctx, `CARA ${r.n ?? i + 1} · N.º ${i + 1} DE ${n}`, px, hy, 2);
-      ctx.fillStyle = C.dim; tracked(ctx, 'CERRAR ×', bay.x + bay.w, story ? hy : bay.y + bay.h + 20, 2, 'right');
+      ctx.globalAlpha = A; ctx.fillStyle = C.acid; ctx.font = font(500, story ? 22 : 14, F.m); tracked(ctx, txt(`${clip(ctx, r.name || `CARA ${r.n ?? i + 1}`, story ? 420 : 300)} · N.º ${i + 1} DE ${n}`, `${clip(ctx, r.name || `FACE ${r.n ?? i + 1}`, story ? 420 : 300)} · No. ${i + 1} OF ${n}`), px, hy, 2);
+      ctx.fillStyle = C.dim; tracked(ctx, txt('CERRAR ×', 'CLOSE ×'), bay.x + bay.w, story ? hy : bay.y + bay.h + 20, 2, 'right');
       // the measures that say most about this face, on its edge
       let lastY = -1e9; // a readout needs its own height: one too close to the last is left to the list beside the canvas
-      (r.stats || []).forEach((st, j) => { const g = gaugeOf(r.bust.lm, st.key); if (!g || g.y * bay.h - lastY < 104) return; lastY = g.y * bay.h; callout(ctx, edge(r.bust.lm, g.y, 'r', bay), story ? W - 44 : W - pad, g.label.toUpperCase(), fmtMeasure(st.key, st.v), st.ok, seg(p, 0.7 + j * 0.06, 0.9 + j * 0.06), st.ok ? 'EN SU IDEAL' : `IDEAL ${idealText(st.key)}`); });
+      (r.stats || []).forEach((st, j) => { const g = gaugeOf(r.bust.lm, st.key); if (!g || g.y * bay.h - lastY < 104) return; lastY = g.y * bay.h; callout(ctx, edge(r.bust.lm, g.y, 'r', bay), story ? W - 44 : W - pad, g.label.toUpperCase(), fmtMeasure(st.key, st.v), st.ok, seg(p, 0.7 + j * 0.06, 0.9 + j * 0.06), st.ok ? txt('EN SU IDEAL', 'IN ITS IDEAL') : `IDEAL ${idealText(st.key)}`); });
       // its number and its tier, in the colour of its row
       const ny = story ? 1452 : 214, nh = story ? 118 : 70, sw = story ? 300 : 230, sh = story ? 60 : 40, name = r.tier.toUpperCase();
       ctx.globalAlpha = A; ctx.fillStyle = C.paper; ctx.font = font(700, nh, F.d); ctx.textAlign = 'left'; ctx.fillText(one(r.psl), px, ny);

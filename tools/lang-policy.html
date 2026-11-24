@@ -1,0 +1,17 @@
+<script>
+/* Language: Spanish at /, English at /en/. The switch in the header (or ?lang=es|en) is a choice, and it is
+   remembered. Without one, a browser that is not set to Spanish is sent to the English page, before anything
+   paints. Crawlers and link previews stay on the page they asked for. */
+(function () {
+  var here = document.documentElement.lang, want = null, q = null;
+  try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+  if (q !== 'es' && q !== 'en') q = null;
+  try { if (q) localStorage.setItem('lang', q); want = localStorage.getItem('lang'); } catch (e) {}
+  want = q || want;
+  if (want !== 'es' && want !== 'en') {
+    if (/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless/i.test(navigator.userAgent)) return;
+    want = /^es\b/i.test(navigator.language || 'es') ? 'es' : 'en';
+  }
+  if (want !== here) location.replace('@@ALT_PATH@@' + location.search + location.hash);
+})();
+</script>
