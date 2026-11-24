@@ -736,7 +736,7 @@ export function versusScene(field, fmt, a, b, winner, id = '', rows = []) {
 // ---------- tier list (three faces or more) ----------
 // a face's name in a strip along the top of its cell
 function cellName(ctx, name, x, y, w, ph, first) {
-  ctx.fillStyle = 'rgba(5,7,10,.82)'; ctx.fillRect(x, y, w, ph);
+  ctx.fillStyle = 'rgba(5,7,10,.82)'; ctx.fillRect(x + 3, y + 3, w - 6, ph - 3); // inside the cell's frame, which stays whole
   ctx.fillStyle = first ? C.acid : C.paper; ctx.font = font(500, Math.round(ph * 0.6), F.m); ctx.textAlign = 'center';
   ctx.fillText(clip(ctx, name, w - 6), x + w / 2, y + ph * 0.72); ctx.textAlign = 'left';
 }

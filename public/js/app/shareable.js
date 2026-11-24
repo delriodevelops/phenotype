@@ -62,6 +62,14 @@ export async function mountShareable(root, { stage, build, name, text, full = fa
   const view = stage.canvas.closest('[data-view]');
   let home = null;
   const lay = (f) => { fmt = f; set('data-fmt', fmt); rebuild(); };
+  // drawn at the pixels the window really has on this screen, not the shared file's enlarged: measured on the canvas
+  // as it is shown (screen.width misses a phone turned sideways and a scaled desktop), again whenever that changes
+  const sharpen = () => {
+    if (!view.classList.contains('is-full')) return;
+    const w = stage.canvas.getBoundingClientRect().width;
+    if (w > 0) stage.density = (w * (devicePixelRatio || 1)) / scene.W;
+  };
+  const resharpen = () => requestAnimationFrame(sharpen);
   const leave = () => {
     view.classList.remove('is-full'); document.documentElement.style.overflow = '';
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -71,16 +79,16 @@ export async function mountShareable(root, { stage, build, name, text, full = fa
   root.querySelector('[data-fullscreen]')?.addEventListener('click', () => {
     if (busy) return;
     if (fmt === 'story' && innerWidth > innerHeight) { home = fmt; lay('x'); }
-    // drawn at the screen's own pixels, not the shared file's enlarged (a 1200 px card on a 1920 px monitor)
-    stage.density = (Math.min(screen.width, (screen.height * scene.W) / scene.H) * (devicePixelRatio || 1)) / scene.W;
     if (!view.querySelector('.view__exit')) {
       const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn--sm view__exit', textContent: L('Salir ×', 'Exit ×') });
       b.addEventListener('click', leave); view.append(b);
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && view.classList.contains('is-full')) leave(); });
-      document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && view.classList.contains('is-full')) leave(); });
+      document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && view.classList.contains('is-full')) leave(); else resharpen(); });
+      addEventListener('resize', resharpen);
     }
     view.classList.add('is-full'); document.documentElement.style.overflow = 'hidden';
     view.requestFullscreen?.().catch(() => {}); // without it the window still fills the page
+    resharpen();
   });
   root.querySelector('[data-replay]').addEventListener('click', () => { if (!busy) stage.run(scene, { full: true, onTime: sync }); });
 

@@ -225,9 +225,9 @@ export function createStage(canvas, view) {
     // open face i of the list (or close with -1), as a click on it does
     look(i) { if (!scene || !scene.detail || playing) return; if (look) closeLook(i >= 0 && i !== look.i ? i : null); else if (i >= 0) openLook(i); },
     get scene() { return scene; },
-    // how finely the scene on the stage is drawn (1–3 canvas pixels per unit); what is on it is drawn again at once
+    // how finely the scene on the stage is drawn (1–4 canvas pixels per unit); what is on it is drawn again at once
     set density(v) {
-      v = clamp(v, 1, 3);
+      v = clamp(v, 1, 4);
       if (v === k || !scene) return;
       k = v; if (field) field.density = k;
       size(scene.W, scene.H);
