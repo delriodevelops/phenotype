@@ -1,4 +1,5 @@
 name = "phenotype"
+account_id = "0f27cd36f05f919351fd61c78cff45f0"
 compatibility_date = "2026-11-01"
 # account: set CLOUDFLARE_ACCOUNT_ID in .env (see .env.example) or let `wrangler login` pick it
 
