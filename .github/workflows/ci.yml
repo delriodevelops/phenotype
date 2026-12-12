@@ -1,0 +1,12 @@
+# CI de phenotype: delega en el workflow central de devos. Los cambios solo de documentación no gastan minutos.
+name: ci
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "kanvas.json", ".agents/**", ".claude/**"]
+  pull_request:
+jobs:
+  ci:
+    uses: delriodevelops/devos/.github/workflows/ci.yml@main
+    with:
+      package-manager: npm

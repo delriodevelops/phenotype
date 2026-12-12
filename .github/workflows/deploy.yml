@@ -1,0 +1,20 @@
+# Despliegue de phenotype. No se lanza con cada commit: lo dispara el scheduler central de devos en las ventanas
+# diarias si main tiene cambios sin desplegar, o tú a mano para urgencias y rollbacks.
+name: deploy
+on:
+  workflow_dispatch:
+    inputs:
+      reason: { description: "Motivo", default: "manual" }
+      sha: { description: "Commit a desplegar (vacío = main). Sirve para volver a una versión anterior.", required: false }
+      rollback: { description: "Rollback inmediato a la versión anterior en Cloudflare", type: boolean, default: false }
+jobs:
+  deploy:
+    uses: delriodevelops/devos/.github/workflows/deploy-cloudflare.yml@main
+    with:
+      reason: ${{ inputs.reason }}
+      sha: ${{ inputs.sha }}
+      rollback: ${{ inputs.rollback }}
+      package-manager: npm
+      # wrangler is not a dependency of this repo (no node_modules), so CI runs it through npx
+      deploy-command: npx --yes wrangler deploy
+    secrets: inherit
