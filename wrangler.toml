@@ -6,3 +6,7 @@ compatibility_date = "2026-11-01"
 # static site: everything in ./public is served as-is (no Worker code)
 [assets]
 directory = "./public"
+
+# cost guard: cap CPU time per request (requires Workers Paid plan)
+[limits]
+cpu_ms = 50
