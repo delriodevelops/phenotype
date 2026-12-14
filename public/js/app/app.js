@@ -352,8 +352,10 @@ quiz.addEventListener('submit', async (e) => {
       const scores = computeScores(potentials(faceFromPsl(r.psl), q), q);
       renderResult(root, { scores, metrics: Math.abs(m.yaw_deg || 0) >= 12 ? { ...m, symmetry: NaN } : m, bust: r.bust, stage, provisional: false, range: r.range, assumed });
       if (DEBUG) debugPanel(root, r);
-      // the studio photo reconstructed by the visitor's own AI: single card only (their key, or by hand in their ChatGPT)
-      import('./ai/studio.js').then((ai) => ai.mountStudio(root, r)).catch((err) => console.warn('ai studio', err));
+      // the studio photo reconstructed by the visitor's own AI, then their face through the seven tiers by the same AI:
+      // single card only (by hand in their ChatGPT, or with their key). Studio first: the ladder goes right under it.
+      import('./ai/studio.js').then((ai) => ai.mountStudio(root, r)).catch((err) => console.warn('ai studio', err))
+        .then(() => import('./ai/ladder.js')).then((ai) => ai.mountLadder(root, r)).catch((err) => console.warn('ai ladder', err));
     } else if (out.length === 2) renderVersus(root, out, stage);
     else renderRanking(root, out, stage);
     console.info('phenotype:score', out.map((r) => ({ n: r.n, sex: r.sex, psl: +r.psl.toFixed(2), human: +r.human.toFixed(2) })));

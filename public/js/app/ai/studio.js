@@ -31,20 +31,20 @@ export const STUDIO_PROMPT = 'Recreate this exact photograph of this exact perso
   + 'pores, spots, scars and blemishes; the same hair, facial hair, age, weight and expression. Do not beautify, retouch, slim, smooth the skin, '
   + 'add makeup or change any feature. Only the lighting, background and framing change.';
 
-const toJpeg = (canvas, max = 1024) => {
+export const toJpeg = (canvas, max = 1024) => {
   const s = Math.min(1, max / Math.max(canvas.width, canvas.height)), c = document.createElement('canvas');
   c.width = Math.round(canvas.width * s); c.height = Math.round(canvas.height * s);
   c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
   return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
 };
-const toCanvas = async (blob) => { const b = await createImageBitmap(blob); const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); return c; };
+export const toCanvas = async (blob) => { const b = await createImageBitmap(blob); const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); return c; };
 
 // the hand-off: where the visitor makes the image on their own subscription (no prefill: see the head of this file)
-const HANDOFF = {
+export const HANDOFF = {
   chatgpt: { name: 'ChatGPT', url: 'https://chatgpt.com/' },
   gemini: { name: 'Gemini', url: 'https://gemini.google.com/app' },
 };
-const TYPES = /^image\/(jpeg|png|webp)$/;
+export const TYPES = /^image\/(jpeg|png|webp)$/;
 
 export function mountStudio(root, r) {
   if (!root || !r || r.psl == null) return;
