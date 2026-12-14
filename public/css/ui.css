@@ -458,3 +458,55 @@ main [id] { scroll-margin-top: calc(var(--hud-h) + 12px); }
 .view.is-full .view__canvas { height: auto; width: min(100vw, calc(100dvh * 9 / 16)); box-shadow: none; }
 .view.is-full .view__canvas[data-fmt="x"] { height: auto; width: min(100vw, calc(100dvh * 16 / 9)); }
 .view.is-full .view__exit { display: inline-flex; position: absolute; top: 14px; right: 14px; z-index: 2; }
+
+/* ---------- result · your face through the seven tiers (potential/index.js) ---------- */
+.pot-x { display: grid; gap: 12px; }
+.pot-x__lead, .pot-x__body > p { color: var(--muted); max-width: 62ch; }
+.pot-x__body { display: grid; gap: 12px; justify-items: start; }
+.pot-x__go { display: flex; flex-wrap: wrap; gap: 10px; }
+.pot-x__fine { font: 400 .68rem/1.4 var(--font-mono); color: var(--dim); }
+.pot-x__status:empty { display: none; }
+.pot-x__evo { display: grid; gap: 14px; width: 100%; }
+.pot-x__evo .evo__view { max-width: 340px; margin: 0 auto; }
+.pot-x__read { display: grid; gap: 4px; justify-items: center; text-align: center; }
+.pot-x__tier { font-size: clamp(1.8rem, 5vw, 2.8rem); }
+.pot-x__evo .evo__rail { grid-template-columns: minmax(0, 1fr); }
+.pot-x__evo .evo__play { justify-self: start; }
+.pot-x__evo .evo__ticks b { font-size: .5rem; letter-spacing: 0; }
+
+/* ---------- optional AI with the visitor's own key (js/app/ai/settings.js · studio.js) ---------- */
+.ai-set__body { display: grid; gap: 12px; padding: 4px 14px 14px; }
+.ai-set__lead, .ai-studio__lead { color: var(--muted); font-size: .86rem; line-height: 1.45; max-width: 62ch; }
+.ai-set__row, .ai-studio__go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ai-set__paste { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 10px; align-items: end; }
+.ai-set__paste .btn { grid-column: 1 / -1; justify-self: start; }
+.ai-set__on { font: 400 .8rem/1.4 var(--font-mono); color: var(--muted); }
+.ai-set__fine, .ai-studio__fine { font: 400 .7rem/1.45 var(--font-mono); color: var(--dim); }
+.ai-set__fine a, .ai-studio__fine a { color: var(--fg); text-decoration-color: var(--accent); }
+.ai-set__msg:empty, .ai-studio__msg:empty { display: none; }
+.ai-set__msg { font: 400 .76rem/1.4 var(--font-mono); color: var(--accent); }
+@media (max-width: 560px) { .ai-set__paste { grid-template-columns: minmax(0, 1fr); } }
+.ai-tag { margin-left: 6px; padding: 2px 6px; border: 1px solid var(--line-2); border-radius: 2px; color: var(--dim); }
+.ai-studio__out { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ai-studio__fig { display: grid; gap: 6px; margin: 0; }
+.ai-studio__fig img { display: block; width: 100%; height: auto; border: 1px dashed var(--line-2); border-radius: 2px; }
+.ai-studio__scores { display: grid; gap: 10px; margin: 0; }
+.ai-studio__scores div { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px dotted var(--line-2); }
+.ai-studio__scores dt { font: 500 .66rem/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.ai-studio__scores dd { margin: 0; color: var(--muted); }
+.ai-studio__scores dd b { color: var(--fg); font-weight: 500; }
+.ai-studio__scores .is-ai dd b { color: var(--muted); }
+.ai-studio__note { grid-column: 1 / -1; font-size: .86rem; line-height: 1.45; color: var(--muted); }
+.ai-studio__out > .ai-studio__fine { grid-column: 1 / -1; }
+@media (max-width: 560px) { .ai-studio__out { grid-template-columns: minmax(0, 1fr); } }
+/* the hand-off: made in the visitor's own ChatGPT or Gemini, dropped back here */
+.ai-hand { display: grid; gap: 10px; }
+details.ai-hand > summary, .ai-hand__text > summary { cursor: pointer; color: var(--muted); }
+.ai-hand__steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; font-size: .86rem; line-height: 1.45; color: var(--muted); max-width: 62ch; }
+.ai-hand__steps b { color: var(--fg); font-weight: 500; }
+.ai-hand__text textarea { width: 100%; margin-top: 6px; padding: 8px; font: 400 .72rem/1.45 var(--font-mono); color: var(--muted); background: transparent; border: 1px solid var(--line-2); border-radius: 2px; resize: vertical; }
+.ai-hand__drop { position: relative; display: grid; gap: 4px; justify-items: center; padding: 18px 12px; text-align: center; border: 1px dashed var(--line-2); border-radius: 2px; color: var(--fg); cursor: pointer; }
+.ai-hand__drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ai-hand__drop:hover, .ai-hand__drop.is-over, .ai-hand__drop:focus-within { border-color: var(--accent); }
+.ai-hand__drop[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.ai-hand__drop[aria-disabled="true"] input { cursor: not-allowed; }

@@ -1,0 +1,21 @@
+{
+  "note": "One prompt per tier and sex, for the potential (public/js/app/potential/). Encoded once by embed-prompts.mjs with SD-Turbo's text encoder, so the browser never downloads it. Each one describes the soft tissue, skin, grooming and light of the tier, as the case 001 stages do; the bone comes from the warp.",
+  "m": [
+    "close-up photo portrait of an overweight man, puffy bloated face, double chin, oily skin with acne, dark eye bags, greasy messy hair, harsh flat lighting",
+    "close-up photo portrait of a chubby man, soft round face, slight double chin, uneven skin, tired eyes, plain haircut, flat lighting",
+    "close-up photo portrait of an average man, soft jawline, dull skin, untrimmed hair, natural lighting",
+    "close-up photo portrait of a fit good-looking man, lean face, defined jaw, clear skin, neat haircut, soft lighting",
+    "close-up photo portrait of a handsome lean man, sharp defined jawline, strong chin, refined nose, clear healthy skin, styled hair, studio lighting",
+    "close-up photo portrait of a very handsome male model, hunter eyes, high cheekbones, chiseled jawline, flawless skin, styled hair, studio lighting",
+    "close-up photo portrait of an extremely handsome male supermodel, perfect symmetry, hunter eyes, high cheekbones, chiseled jaw, flawless glowing skin, editorial lighting"
+  ],
+  "f": [
+    "close-up photo portrait of an overweight woman, puffy bloated face, double chin, oily skin with acne, dark eye bags, greasy messy hair, harsh flat lighting",
+    "close-up photo portrait of a chubby woman, soft round face, uneven skin, tired eyes, plain unstyled hair, flat lighting",
+    "close-up photo portrait of an average woman, soft features, dull skin, plain hair, natural lighting",
+    "close-up photo portrait of a pretty fit woman, lean face, clear skin, neat hair, soft lighting",
+    "close-up photo portrait of a beautiful woman, defined cheekbones, refined nose, full lips, clear glowing skin, styled hair, studio lighting",
+    "close-up photo portrait of a very beautiful female model, almond eyes, high cheekbones, full lips, flawless skin, styled hair, studio lighting",
+    "close-up photo portrait of an extremely beautiful female supermodel, perfect symmetry, almond eyes, high cheekbones, full lips, flawless glowing skin, editorial lighting"
+  ]
+}

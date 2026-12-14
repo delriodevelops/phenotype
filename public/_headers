@@ -1,0 +1,12 @@
+/models/clip/*
+  Cache-Control: public, max-age=604800
+
+/img/*
+  Cache-Control: public, max-age=86400
+
+# >>> csp (tools/csp.mjs: generated, do not edit by hand)
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-8dJz+nJKYxAg3WZgDn/MkR9BpPuxsAariqfFdUvDyi8=' 'sha256-CkDPeG/hGDzNSuhR62/Rp2++qSt7mLwHxllZY8igxMM=' 'sha256-V0Ti4M8CRBx5s099WcptRl2bTmHnxZ8zKqPNOffDhMc=' 'sha256-nW5Wj+biqZF8vQ56FzClOw87kpq33HiPjzTw6nfzeVc=' 'sha256-wsyHpD4qc7jontoP9bg+66P1Edz+bN39w/5J61qpiZo='; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com data: blob:; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+# <<< csp

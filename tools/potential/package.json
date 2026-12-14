@@ -1,0 +1,9 @@
+{
+  "name": "phenotype-potential-tools",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "onnxruntime-node": "1.31.1"
+  }
+}

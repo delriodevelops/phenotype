@@ -36,7 +36,7 @@ async function loadStages(S) {
   return out;
 }
 
-function renderer(canvas, stages, triangles) {
+export function renderer(canvas, stages, triangles) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
   if (!gl) return null;
   const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };

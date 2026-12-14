@@ -124,6 +124,7 @@ export function renderResult(root, { scores: s, metrics: m = {}, bust, stage, pr
           <div class="pot"><span class="label">${L('Potencial extremo · cirugía', 'Extreme potential · surgery')}</span><p class="pot__n">${one(s.psl.extreme)}<small>${esc(s.tier.extreme)}</small></p><ul class="recs">${EXTREME_RECS.slice(0, 4).map(rec).join('')}</ul></div>
         </div>
       </div>
+      ${demo ? '' : '<div class="block pot-x" data-at="potential" data-potential></div>'}
       <div class="block" data-at="measures">
         <h3 class="h3">${L('Lo que se midió', 'What was measured')}</h3>
         <ul class="measures">${Object.entries(IDEALS).map(([k, i]) => `<li${inRange(k, m[k]) ? ' data-in' : ''}><span>${esc(i.label)}</span><span><b>${fmt(k, m[k])}</b><small>ideal ${ideal(i)}</small></span></li>`).join('')}</ul>
@@ -131,6 +132,9 @@ export function renderResult(root, { scores: s, metrics: m = {}, bust, stage, pr
       <p class="disclaimer">${L('Estimación de modelos de IA con sesgos conocidos (luz, edad, tono de piel). No mide tu valor como persona ni sustituye a un profesional sanitario.', 'An estimate from AI models with known biases (light, age, skin tone). It does not measure your worth as a person and is no substitute for a health professional.')}</p>
     </div>`;
   root.dataset.sex = sex;
+  // your face through the seven tiers: loaded only here, and run only when asked for
+  const px = root.querySelector('[data-potential]');
+  if (px) import('./potential/index.js').then((mod) => mod.mountPotential(px, { bust, sex, psl: s.psl.now })).catch((err) => { console.warn('potential', err); px.remove(); });
   stage.canvas.setAttribute('aria-label', `${L('Tarjeta', 'Card')}: ${tierText}, PSL ${one(s.psl.now)}`);
   const id = demo ? 'DEMO' : specimenId();
   // the measures taken on the face in the reveal and pinned to it on the card: the ones that say most about this face

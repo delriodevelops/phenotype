@@ -19,6 +19,9 @@ import { makeBust } from './censor.js';
 import { loadSegmenter } from './matte.js';
 import { createStage } from './stage.js';
 import { L, LOCALE, asset } from './i18n.js';
+// optional AI with the visitor's own key (ai/), and the levelled photo the scan measures (normalise.js)
+import { measureInput } from './normalise.js';
+import { mountAiSettings } from './ai/settings.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -35,10 +38,21 @@ if (DEBUG) window.__phenotype = { stage, state };
 // the models (≈90 MB the first time) start loading once the page has painted, or at once when the visitor reaches for
 // the specimen, so they never hold up the first frame
 let warmed = false;
+function loadModels() {
+  return Promise.all([
+    preloadClip().catch((err) => { console.warn('CLIP unavailable', err); throw err; }),
+    loadLandmarker().then(() => loadSegmenter()).catch((err) => { console.warn('landmarker unavailable', err); throw err; }),
+  ]);
+}
 function warm() {
   if (warmed) return; warmed = true;
-  preloadClip().catch((err) => console.warn('CLIP unavailable', err));
-  loadLandmarker().then(() => loadSegmenter()).catch((err) => console.warn('landmarker unavailable', err));
+  // a phone drops the download when it loses signal or the tab goes to the background (the photo picker can do it):
+  // pick it up again, from the parts already in, as soon as it is back
+  const again = () => { if (document.visibilityState === 'visible' && navigator.onLine !== false) loadModels().catch(() => {}); };
+  loadModels().catch(() => {
+    addEventListener('online', again);
+    document.addEventListener('visibilitychange', again);
+  });
 }
 if (document.readyState === 'complete') setTimeout(warm, 1500); else addEventListener('load', () => setTimeout(warm, 1500), { once: true });
 ['pointerenter', 'pointerdown', 'focusin', 'dragenter'].forEach((t) => lab.addEventListener(t, warm, { once: true }));
@@ -279,6 +293,7 @@ $('[data-forget]').addEventListener('click', () => {
   note(L('Tus respuestas se han borrado de este navegador.', 'Your answers have been deleted from this browser.'));
 });
 restoreAnswers();
+mountAiSettings($('[data-ai-settings]'));
 
 function readQuiz() {
   const q = Object.fromEntries(new FormData(quiz).entries());
@@ -319,7 +334,10 @@ quiz.addEventListener('submit', async (e) => {
     for (const [i, en] of sel.entries()) {
       go.textContent = sel.length > 1 ? `${L('Midiendo', 'Measuring')} ${i + 1}/${sel.length}…` : L('Midiendo…', 'Measuring…');
       note(sel.length > 1 ? L(`Midiendo la cara ${i + 1} de ${sel.length}…`, `Measuring face ${i + 1} of ${sel.length}…`) : L('Aislando la cara y midiéndola. La primera vez tarda más: se descarga el modelo.', 'Isolating the face and measuring it. The first time takes longer: the model is downloading.'));
-      const r = await measureFace(en.canvas, en.face, sel.length === 1 ? q.sex : 'auto');
+      // one quiet retry: the download resumes from the parts already cached, so a dropped connection is not the end
+      const mi = measureInput(en.canvas, en.face); // a tilted head is levelled first (normalise.js)
+      const r = await measureFace(mi.canvas, mi.face, sel.length === 1 ? q.sex : 'auto')
+        .catch((err) => { console.warn('measure, retrying', err); return measureFace(mi.canvas, mi.face, sel.length === 1 ? q.sex : 'auto'); });
       if (run !== state.run) return;
       const n = state.entries.indexOf(en) + 1;
       out.push({ ...r, entry: en, bust: en.bust, n, name: en.name || `${FACE} ${n}` });
@@ -334,6 +352,8 @@ quiz.addEventListener('submit', async (e) => {
       const scores = computeScores(potentials(faceFromPsl(r.psl), q), q);
       renderResult(root, { scores, metrics: Math.abs(m.yaw_deg || 0) >= 12 ? { ...m, symmetry: NaN } : m, bust: r.bust, stage, provisional: false, range: r.range, assumed });
       if (DEBUG) debugPanel(root, r);
+      // the studio photo reconstructed by the visitor's own AI: single card only (their key, or by hand in their ChatGPT)
+      import('./ai/studio.js').then((ai) => ai.mountStudio(root, r)).catch((err) => console.warn('ai studio', err));
     } else if (out.length === 2) renderVersus(root, out, stage);
     else renderRanking(root, out, stage);
     console.info('phenotype:score', out.map((r) => ({ n: r.n, sex: r.sex, psl: +r.psl.toFixed(2), human: +r.human.toFixed(2) })));
@@ -341,7 +361,7 @@ quiz.addEventListener('submit', async (e) => {
   } catch (err) {
     console.error(err);
     stage.scan(false); setState('ready'); hud({ tr: ACQUIRED, bl: `[ 02 / 04 ] ${READY}` });
-    note(L('No se pudo cargar el modelo de medida. Revisa la conexión y vuelve a intentarlo.', 'The measuring model could not be loaded. Check your connection and try again.'));
+    note(L('La descarga del modelo se cortó. Lo ya descargado se queda guardado: vuelve a pulsar y seguirá donde iba.', 'The model download was cut off. What came through is kept: press again and it picks up where it left off.'));
   } finally { go.disabled = false; go.textContent = label; }
 });
 

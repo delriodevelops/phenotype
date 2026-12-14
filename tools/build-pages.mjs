@@ -152,3 +152,6 @@ for (const lang of ['es', 'en']) {
   for (const f of ['index.html', 'como-funciona.html']) { const left = T(`${dir}/${f}`).match(/@@[A-Z_]+@@/); if (left) throw new Error(`${dir}/${f}: ${left[0]} was not filled`); }
 }
 console.log('built index.html, como-funciona.html · en/index.html, en/como-funciona.html');
+// the Content-Security-Policy in public/_headers allows the inline scripts above by hash: refresh it (tools/csp.mjs)
+const { writeCsp } = await import('./csp.mjs');
+console.log(`_headers: CSP with ${writeCsp()} inline script hashes`);
