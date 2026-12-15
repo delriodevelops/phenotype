@@ -1,5 +1,6 @@
 # Despliegue de phenotype. No se lanza con cada commit: lo dispara el scheduler central de devos en las ventanas
 # diarias si main tiene cambios sin desplegar, o tú a mano para urgencias y rollbacks.
+# Copia del workflow central de devos (devos es privado y un repo público no puede usar sus workflows).
 name: deploy
 on:
   workflow_dispatch:
@@ -7,14 +8,44 @@ on:
       reason: { description: "Motivo", default: "manual" }
       sha: { description: "Commit a desplegar (vacío = main). Sirve para volver a una versión anterior.", required: false }
       rollback: { description: "Rollback inmediato a la versión anterior en Cloudflare", type: boolean, default: false }
+# Nunca se cancela un despliegue en curso; los nuevos esperan.
+concurrency: { group: "deploy-production", cancel-in-progress: false }
+permissions: { contents: read, deployments: write }
 jobs:
   deploy:
-    uses: delriodevelops/devos/.github/workflows/deploy-cloudflare.yml@main
-    with:
-      reason: ${{ inputs.reason }}
-      sha: ${{ inputs.sha }}
-      rollback: ${{ inputs.rollback }}
-      package-manager: npm
-      # wrangler is not a dependency of this repo (no node_modules), so CI runs it through npx
-      deploy-command: npx --yes wrangler deploy
-    secrets: inherit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "1"
+      GH_TOKEN: ${{ github.token }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.sha || github.sha }}" }
+      - id: dep
+        name: Registrar despliegue
+        env: { REASON: "${{ inputs.reason }}" }
+        run: |
+          sha=$(git rev-parse HEAD)
+          id=$(jq -n --arg ref "$sha" --arg d "$REASON" '{ref:$ref, environment:"production", description:$d, auto_merge:false, required_contexts:[]}' | gh api "repos/$GITHUB_REPOSITORY/deployments" --input - --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" -f state=in_progress -f log_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - if: ${{ !inputs.rollback }}
+        name: Tests antes de desplegar
+        run: |
+          npm run typecheck --if-present
+          npm run test --if-present
+      - if: ${{ !inputs.rollback }}
+        name: Build y despliegue
+        run: npx --yes wrangler deploy
+      - if: ${{ inputs.rollback }}
+        name: Rollback a la versión anterior
+        run: npx wrangler rollback --message "rollback (${{ inputs.reason }})" --yes
+      - if: always()
+        name: Cerrar despliegue
+        env: { STATE: "${{ job.status == 'success' && 'success' || 'failure' }}" }
+        run: gh api "repos/$GITHUB_REPOSITORY/deployments/${{ steps.dep.outputs.id }}/statuses" -f state="$STATE" -f log_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null

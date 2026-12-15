@@ -1,12 +1,22 @@
-# CI de phenotype: delega en el workflow central de devos. Los cambios solo de documentación no gastan minutos.
+# CI de phenotype. Copia del workflow central de devos (devos es privado y un repo público no puede usar sus workflows).
+# Ejecuta solo los scripts que existan (typecheck, test). Los cambios solo de documentación no gastan minutos.
 name: ci
 on:
   push:
     branches: [main]
     paths-ignore: ["**.md", "docs/**", "kanvas.json", ".agents/**", ".claude/**"]
   pull_request:
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+permissions: { contents: read }
 jobs:
   ci:
-    uses: delriodevelops/devos/.github/workflows/ci.yml@main
-    with:
-      package-manager: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { CI: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck --if-present
+      - run: npm run test --if-present
